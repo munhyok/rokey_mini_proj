@@ -35,7 +35,7 @@ from ultralytics import YOLO
 
 # <저장소>/models (이 파일은 <저장소>/webcam/tools 안에 있다)
 MODELS = Path(__file__).resolve().parents[2] / "models"
-SEG_MODEL = str(MODELS / "yolo11s_seg.pt")
+SEG_MODEL = str(MODELS / "yolo11n_seg.pt")
 POSE_MODEL = str(MODELS / "yolo11n_pose.pt")
 FRONT_COLOR = (0, 0, 255)    # 빨강 (BGR)
 BACK_COLOR = (255, 80, 0)    # 파랑

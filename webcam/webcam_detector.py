@@ -52,7 +52,7 @@ from ultralytics import YOLO
 # 기본 경로는 이 파일의 위치를 기준으로 잡는다. 저장소를 어디에 받아도 그대로 동작한다.
 HERE = Path(__file__).resolve().parent   # <저장소>/webcam
 REPO = HERE.parent                        # <저장소>
-DEFAULT_MODEL = str(REPO / "models" / "yolo26n.pt")
+DEFAULT_MODEL = str(REPO / "models" / "yolo11n_detect.pt")
 DEFAULT_CALIB = str(HERE / "calibration" / "homography.json")
 DEFAULT_MAP = str(REPO / "maps" / "map.yaml")
 
