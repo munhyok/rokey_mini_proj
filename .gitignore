@@ -1,0 +1,41 @@
+# ROS2 / colcon build artifacts
+build/
+install/
+log/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+*.egg
+
+# Virtual environments
+venv/
+.venv/
+*_venv/
+
+# YOLO default pretrained weights & runtime temp
+yolov8*.pt
+yolo*.pt
+runs/
+
+# Media & captured outputs
+saved_images/
+saved_videos/
+*.mp4
+*.avi
+*.mkv
+
+# Archives & backups
+*.zip
+*.tar.gz
+
+# IDE & OS
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
