@@ -4,7 +4,8 @@ from geometry_msgs.msg import PointStamped, PoseStamped
 from irobot_create_msgs.msg import DockStatus
 import rclpy
 from rclpy.node import Node
-from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.qos import (
+    DurabilityPolicy, qos_profile_sensor_data, QoSProfile, ReliabilityPolicy)
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
 from vision_msgs.msg import Detection2DArray
@@ -41,7 +42,11 @@ class MissionManager(Node):
         self.create_subscription(PointStamped, '/rc_car/webcam_point', self.on_webcam_point, 1)
         self.create_subscription(PointStamped, '/rc_car/target_point', self.on_target_point, 1)
         self.create_subscription(
-            DockStatus, str(self.get_parameter('dock_status_topic').value), self.on_dock, 10)
+            PointStamped, '/rc_car/predicted_point', self.on_predicted_point, 1)
+        # best effort 구독은 reliable / best effort 발행자 모두에게서 받을 수 있음
+        self.create_subscription(
+            DockStatus, str(self.get_parameter('dock_status_topic').value), self.on_dock,
+            qos_profile_sensor_data)
         self.create_subscription(String, '/mission/nav_result', self.on_nav_result, 10)
         self.create_service(Trigger, '/mission/stop', self.on_stop)
         self.create_service(Trigger, '/mission/restart', self.on_restart)
@@ -94,6 +99,10 @@ class MissionManager(Node):
 
     def on_target_point(self, msg: PointStamped) -> None:
         self.fsm.on_target_point(msg.point.x, msg.point.y)
+
+    def on_predicted_point(self, msg: PointStamped) -> None:
+        self.fsm.on_predicted_point(msg.point.x, msg.point.y, self.now())
+        self.flush()
 
     def on_dock(self, msg: DockStatus) -> None:
         self.fsm.on_dock_status(bool(msg.is_docked), self.now())

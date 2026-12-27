@@ -4,8 +4,9 @@
     WAIT_WEBCAM ─(웹캠 rc_car 5프레임 연속)─┬─ 도킹 중 → UNDOCK ─(성공)─┐
                                              └─ 도킹 아님 ─────────────────┴→ SEARCH
     SEARCH: Nav2 이동(NAV) → 성공 시 D가 360° Spin(SPIN)
-            └ SPIN 중 로봇 rc_car 3프레임 연속 → CANCEL ─(D가 취소 완료)→ TRACK_AND_APPROACH
+            └ 이동·회전 중 로봇 rc_car 3프레임 연속 → CANCEL ─(D가 취소 완료)→ TRACK_AND_APPROACH
     TRACK_AND_APPROACH ─(0.5초 미검출)→ LOST_RECOVERY ─(3프레임 재포착)→ CANCEL → TRACK...
+    LOST_RECOVERY: 칼만 예측 위치로 이동, 예측이 0.5m 넘게 바뀌면 목표 갱신
     실패(이동 실패 / 한 바퀴 못 찾음 / 복구 10초 초과) → 실패 +1 → 3회 이상이면 DOCK, 아니면 SEARCH 재시도
     DOCK 완료 또는 STOP → 재대기(rearm): 웹캠에서 차가 사라지거나 재시작 요청 → WAIT_WEBCAM
 
@@ -22,7 +23,7 @@ UNDOCK = 'UNDOCK'                          # D에게 언도킹 지시
 SEARCH = 'SEARCH'                          # 웹캠 좌표로 Nav2 이동 후 제자리 360° 탐색
 CANCEL = 'CANCEL'                          # D에게 Nav2/Spin 취소 요청 (취소 완료를 기다림)
 TRACK_AND_APPROACH = 'TRACK_AND_APPROACH'  # D가 cmd_vel 로 직접 추적
-LOST_RECOVERY = 'LOST_RECOVERY'            # 마지막 위치로 이동하며 재포착 시도
+LOST_RECOVERY = 'LOST_RECOVERY'            # 예측 위치(없으면 마지막 위치)로 이동하며 재포착 시도
 DOCK = 'DOCK'                              # 도크 앞 이동 → 도킹
 STOP = 'STOP'                              # 종료 요청·제한시간 초과·반복 실패 → 그 자리 정지
 
@@ -35,11 +36,14 @@ CANCELED = 'CANCELED'
 DEFAULTS = {
     'webcam_confirm_frames': 5,        # 웹캠 rc_car 연속 프레임 수 → 출동
     'webcam_absent_frames': 5,         # 웹캠 미검출 연속 프레임 수 → 재대기
+    'detect_while_moving': True,       # SEARCH 의 Nav2 이동 중에 발견해도 바로 추적 (False = 회전 중에만)
     'robot_confirm_frames': 3,         # 로봇 rc_car 연속 프레임 수 → 추적 고정 / 재포착
     'max_search_failures': 3,          # 탐색 실패 누적 몇 회면 도킹 복귀
     'mission_timeout_sec': 180.0,      # 출동부터 임무 전체 제한시간
     'target_lost_timeout_sec': 0.5,    # 추적 중 이 시간 동안 못 보면 소실
     'lost_recovery_timeout_sec': 10.0, # LOST_RECOVERY 시간 제한
+    'chase_update_m': 0.5,             # 복구 중 예측 위치가 이만큼 바뀌면 이동 목표 갱신
+    'chase_update_sec': 2.0,           # 목표 갱신 최소 간격 (너무 잦으면 이동이 계속 취소됨)
     'webcam_stale_sec': 1.0,           # 웹캠 메시지가 이 시간 끊기면 연속 카운트 초기화
     'max_undock_tries': 2,             # 언도킹 시도 총횟수 (1회 재시도)
     'max_dock_tries': 3,               # 도킹 시도 총횟수
@@ -65,6 +69,9 @@ class MissionFsm:
         self.is_docked = None      # None = 아직 dock_status를 못 받음 → 출동 보류
         self.webcam_point = None   # 웹캠 bbox → map 좌표 (B가 유효한 것만 보냄)
         self.target_point = None   # 추적 중 마지막 유효 map 좌표 (소실 복구용)
+        self.predicted = None      # (x, y, 받은 시각): 칼만 필터가 예측한 현재 위치
+        self.goal_time = 0.0       # 소실 복구 목표를 마지막으로 준 시각
+        self.chase_goal = None     # 소실 복구에서 마지막으로 준 목표
 
         # 연속 프레임 카운터
         self.webcam_hits = 0       # 웹캠 rc_car 연속 검출 수
@@ -109,9 +116,10 @@ class MissionFsm:
         self.robot_hits = self.robot_hits + 1 if has_rc_car else 0
         if self.robot_hits < self.p['robot_confirm_frames']:
             return
-        # 3프레임 연속: Spin 중 발견 또는 소실 복구 중 재포착 → 먼저 D에게 취소 요청
-        # (순서도대로 SEARCH 의 Nav2 이동 중 검출은 무시)
-        if (self.state == SEARCH and self.search_phase == 'SPIN') or self.state == LOST_RECOVERY:
+        # 3프레임 연속: 탐색 중 발견 또는 소실 복구 중 재포착 → 먼저 D에게 취소 요청
+        searching = self.state == SEARCH and (
+            self.search_phase == 'SPIN' or self.p['detect_while_moving'])
+        if searching or self.state == LOST_RECOVERY:
             self._set(CANCEL)
 
     def on_dock_status(self, is_docked, now):
@@ -127,6 +135,14 @@ class MissionFsm:
 
     def on_target_point(self, x, y):
         self.target_point = (x, y)
+
+    def on_predicted_point(self, x, y, now):
+        """RC카의 현재 예상 위치. 복구 중에 크게 바뀌면 그쪽으로 다시 보낸다."""
+        self.predicted = (x, y, now)
+        if (self.state == LOST_RECOVERY
+                and now - self.goal_time >= self.p['chase_update_sec']
+                and math.dist((x, y), self.chase_goal) >= self.p['chase_update_m']):
+            self._chase((x, y), now)
 
     def on_nav_result(self, result, now):
         """/mission/nav_result: 지금 상태에서 D가 실행한 동작의 결과로 해석."""
@@ -147,7 +163,7 @@ class MissionFsm:
             elif result == SUCCEEDED:
                 if self.search_phase == 'NAV':
                     self.search_phase = 'SPIN'  # D가 이동 성공 후 자동으로 360° Spin
-                    self.robot_hits = 0  # 이동 중 카운트는 버리고 Spin 중에만 셈
+                    self.robot_hits = 0  # 회전을 시작하면 새로 셈
                 else:
                     self._retry()  # 한 바퀴 다 돌았는데 못 찾음
             # CANCELED: 새 goal로 바꿀 때 D가 이전 목표를 취소한 결과 → 무시
@@ -158,7 +174,7 @@ class MissionFsm:
         elif s == LOST_RECOVERY:
             if result == FAILED:
                 self._retry()
-            # SUCCEEDED: 직전 위치에 도착 → 제한시간 안에 재포착을 계속 기다림
+            # SUCCEEDED: 예상 위치에 도착(D가 이어서 360° 회전) → 제한시간 안에 재포착을 계속 기다림
         elif s == DOCK and not self.rearm:
             if result == SUCCEEDED:
                 self.rearm = True
@@ -198,17 +214,31 @@ class MissionFsm:
             if now - self.last_robot_seen > self.p['target_lost_timeout_sec']:
                 self.lost_start = now
                 self.robot_hits = 0
-                if self.target_point is None:
+                # 예측 위치가 우선, 없으면 마지막으로 본 위치
+                point = self._fresh_prediction(now) or self.target_point
+                if point is None:
                     self._retry()  # 돌아갈 위치가 없으면 실패로 처리
                     return
-                self.goal = (*self.target_point, 0.0)
-                self._set(LOST_RECOVERY)
+                self._chase(point, now)
         elif s == LOST_RECOVERY:
             # 순서도 dre 아니오: 제한시간 안에 재포착 못 함
             if now - self.lost_start > self.p['lost_recovery_timeout_sec']:
                 self._retry()
 
     # ---------- 내부 전환 ----------
+    def _fresh_prediction(self, now):
+        """1초 안에 받은 예측 위치. 없으면 None."""
+        if self.predicted is None or now - self.predicted[2] > 1.0:
+            return None
+        return self.predicted[:2]
+
+    def _chase(self, point, now):
+        """놓친 RC카의 (예상) 위치로 이동 지시. 복구 제한시간은 처음 놓친 때부터 센다."""
+        self.goal_time = now
+        self.chase_goal = point
+        self.goal = (*point, 0.0)
+        self._set(LOST_RECOVERY)
+
     def _wait(self):
         """재대기: 카운터를 비우고 WAIT_WEBCAM."""
         self.rearm = False

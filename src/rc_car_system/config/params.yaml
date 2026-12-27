@@ -1,0 +1,53 @@
+# [임시] = 아직 재지 않은 값. 실측한 뒤 바꾸세요.
+webcam_vision_node:
+  ros__parameters:
+    conf_threshold: 0.4
+
+amr_vision_node:
+  ros__parameters:
+    # 로봇 카메라 초점거리 (px, 704x704 영상). camera_info 의 570 이 틀려서 바닥 테이프 간격으로 잰 값 (오차 약 4%).
+    # 카메라 해상도를 바꾸면 다시 잰다. 0.0 = camera_info 값 사용
+    focal_length_px: 970.0
+    # 최대 인식거리 (m). 로봇 카메라 사진 28장을 줄여 시험: 2.5m 에서 92%, 2.75m 85%, 3m 77% (목표 90% 이상)
+    max_distance_m: 2.5
+    # 인식 ROI: bbox 하단 중앙이 있어야 하는 영역의 비율 (왼쪽, 위, 오른쪽, 아래). 위 0.61 = 704 중 429행.
+    # 바닥 2.5m 지점은 354 + 970 * 0.244 / 2.5 = 449행. 여기서 로봇이 1도 기울 때의 17행과 오차 3행을 뺌
+    roi: [0.0, 0.61, 1.0, 1.0]
+
+amr_controller_node:
+  ros__parameters:
+    target_distance: 0.6      # 유지 거리 D (m, 로봇 중심에서 RC카까지). 이 거리에서 Depth 가 나오는지 실측 필요
+    distance_tolerance: 0.05  # [임시] D 허용 범위 (m). D + 이 값에서 멈춤
+    size_px_m: 67.5           # bbox 높이(px) x 거리(m). 로봇 카메라 사진 26장(0.73~2.63m)의 중앙값. 0 = 크기를 쓰지 않음
+    size_weight: 0.15         # 거리 = Depth 85% + 크기 15%. 오차 비율(Depth 5%, 크기 12%)의 제곱에 반비례
+    size_mismatch: 0.35       # 두 거리가 35% 넘게 다르면 가까운 쪽을 사용 (크기 오차는 최대 약 25%)
+    search_standoff: 1.0      # [임시] 탐색·복구 때 RC카에서 떨어져 멈출 거리 (m)
+    v_max: 0.26               # 멀 때의 최고 속도 (m/s). Nav2 최고 속도와 같음
+    w_max: 0.6                # [임시] (rad/s)
+    kv: 0.5                   # [임시] 1.12m 보다 멀면 최고 속도, 그 안에서는 거리에 비례해 감속
+    kw: 1.0                   # [임시]
+    near_turn_ratio: 0.6      # [임시] 목표 거리에서 회전 속도를 멀 때의 60%로 줄임
+    roi_ratio: 0.3            # [임시] 전진 ROI: 화면 가운데 30% (좌우 6.2도, 0.65m 앞에서 좌우 약 8cm)
+    input_timeout_sec: 0.5
+
+map_webcam_sync_node:
+  ros__parameters:
+    dummy_radius: 0.17          # 지도에 그릴 더미 반지름 (m). 상자 폭 약 0.19 의 대각선 절반 0.12 + 위치 오차 0.05
+    dummy_min_score: 0.5        # 이보다 낮은 신뢰도의 더미는 무시
+    webcam_std: 0.10            # [임시] 웹캠 좌표 오차 (m)
+    predict_tau_sec: 1.5        # 놓친 차의 속도가 줄어드는 시간상수. 시뮬레이션에서 1.5~3초가 비슷하게 좋아 덜 멀리 가는 1.5
+    predict_horizon_sec: 30.0   # 마지막 측정 뒤 예측을 내보내는 시간 (복구 제한시간과 같음)
+    particle_delay_sec: 1.0     # 이 시간 넘게 못 보면 IMM 예측 대신 확률 지도(점 400개)로 찾음
+
+mission_manager_node:
+  ros__parameters:
+    # [임시] 도크 앞 자리와 도크를 바라보는 방향 (map). 언도킹 직후 로봇 자세(-0.10, -0.01, 163.8도)의 반대 방향.
+    # 도크를 옮기거나 지도를 새로 만들면 다시 잰다.
+    dock_front_x: -0.10
+    dock_front_y: -0.01
+    dock_front_yaw: -0.283
+    max_search_failures: 3
+    lost_recovery_timeout_sec: 30.0  # [임시] 예측 위치로 이동(약 10초) + 한 바퀴 회전(약 13초) + 여유
+    chase_update_m: 0.5         # 예측 위치가 이만큼 바뀌면 목표 갱신 (로봇 도착 허용오차 0.25m 의 2배)
+    chase_update_sec: 2.0       # 목표 갱신 최소 간격
+    mission_timeout_sec: 180.0  # [임시]

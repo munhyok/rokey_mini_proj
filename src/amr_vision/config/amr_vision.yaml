@@ -1,0 +1,21 @@
+amr_vision_node:
+  ros__parameters:
+    robot_namespace: "/robot4"
+    use_compressed: false
+    target_class: "rc_car"
+    ignore_classes: ["dummy"]
+    conf_threshold: 0.40
+    tracker_cfg: "bytetrack.yaml"
+    imgsz: 640
+    device: ""
+    disable_cudnn: true
+    sync_queue_size: 10
+    sync_slop: 0.03
+    patch_ratio: 0.40
+    min_depth_m: 0.15
+    max_depth_m: 8.0
+    lost_reset_frames: 15
+    publish_debug_image: true
+    detection_2d_topic: "/rc_car/detection_2d"
+    detection_3d_topic: "/rc_car/detection_3d"
+    debug_image_topic: "/amr_vision/debug_image"

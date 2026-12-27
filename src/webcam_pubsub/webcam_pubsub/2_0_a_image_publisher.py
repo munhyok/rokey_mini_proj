@@ -12,11 +12,15 @@ class WebcamImagePublisher(Node):
 
         self.declare_parameter('device_id', 0)
         self.declare_parameter('fps', 30.0)
+        self.declare_parameter('width', 1280)
+        self.declare_parameter('height', 720)
         self.declare_parameter('topic', '/webcam/image_raw')
         self.declare_parameter('frame_id', 'webcam_frame')
 
         device_id = int(self.get_parameter('device_id').value)
         fps = float(self.get_parameter('fps').value)
+        width = int(self.get_parameter('width').value)
+        height = int(self.get_parameter('height').value)
         topic = str(self.get_parameter('topic').value)
         self.frame_id = str(self.get_parameter('frame_id').value)
 
@@ -27,6 +31,20 @@ class WebcamImagePublisher(Node):
         if not self.cap.isOpened():
             self.get_logger().error(f'Failed to open webcam device /dev/video{device_id}')
             raise RuntimeError(f'Cannot open webcam device {device_id}')
+
+        # MJPG: 비압축(YUYV)은 USB 대역폭 때문에 1280x720 에서 FPS가 크게 떨어짐
+        self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*'MJPG'))
+        self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
+        self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
+        self.cap.set(cv2.CAP_PROP_FPS, fps)
+        # 해상도가 다르면 웹캠 보정(H)이 틀어지므로 다른 크기로는 실행하지 않음
+        ret, frame = self.cap.read()
+        size = (frame.shape[1], frame.shape[0]) if ret else None
+        if size != (width, height):
+            self.cap.release()
+            raise RuntimeError(
+                f'웹캠 해상도가 {width}x{height} 이어야 하는데 {size} 입니다. '
+                '카메라 지원 해상도를 확인하세요 (v4l2-ctl --list-formats-ext).')
 
         period = 1.0 / max(fps, 1.0)
         self.timer = self.create_timer(period, self.timer_callback)

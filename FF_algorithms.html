@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RC카 추적 로봇: 전체 코드와 알고리즘</title>
+<style>
+:root{--floor:#e9edec;--paper:#fff;--ink:#17302f;--soft:#506664;--line:#b9c6c4;--blue:#1f64ad;--green:#0b7f5b;--red:#a3201a}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{margin:0;background:var(--floor);color:var(--ink);font:16px/1.6 Pretendard,"NanumSquareRound","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+header{padding:40px clamp(16px,4vw,56px) 24px}h1{font-size:clamp(27px,4vw,42px);line-height:1.2;margin:0 0 12px;letter-spacing:-.02em}header p{margin:0;max-width:46em;font-size:17px}
+nav{position:sticky;top:0;z-index:5;background:var(--ink);padding:0 clamp(16px,4vw,56px);display:flex;gap:22px;overflow-x:auto}nav a{color:#fff;text-decoration:none;padding:11px 0;white-space:nowrap}nav a:hover{text-decoration:underline;text-underline-offset:5px}
+main>section{padding:36px clamp(16px,4vw,56px) 8px}h2{font-size:26px;line-height:1.3;margin:0 0 6px}h2+p{margin:0 0 18px;color:var(--soft);max-width:48em}h3{font-size:20px;margin:0 0 4px;line-height:1.35}
+code,.eq{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em}code{background:#dfe7e5;padding:1px 5px;border-radius:3px}
+.chart{background:var(--paper);overflow-x:auto}.chart svg{display:block;width:100%;min-width:980px;height:auto}
+.edge{fill:none;stroke:#5d7371;stroke-width:1.6}.edge.new{stroke:var(--green);stroke-width:2.6}.edge.dash{stroke-dasharray:6 4}
+.lab{font-size:12.5px;font-weight:700;text-anchor:middle;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:4px}.lab.d{fill:var(--red)}
+.node{cursor:pointer}.node text{font-size:13.5px;text-anchor:middle;fill:var(--ink)}.node .t{font-weight:700}.node :is(rect,path){stroke-width:1.5}
+.move :is(rect,path){fill:#dceafa;stroke:#1f64ad}.ask path{fill:#fff3c4;stroke:#a67c00}.track rect{fill:#e8dff2;stroke:#75519c}.recover rect{fill:#ffe3c7;stroke:#b8670b}.state rect{fill:#d3eddd;stroke:#0b7f5b}.dock rect{fill:#f9d5d1;stroke:#b13c32}.ext rect{fill:#eef2f1;stroke:#5d7371}
+.node:hover :is(rect,path){stroke-width:3}.node.on :is(rect,path){stroke-width:4;stroke:var(--ink)}.node:focus{outline:none}.node:focus-visible :is(rect,path){stroke:var(--ink);stroke-width:4;stroke-dasharray:7 4}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:26px;align-items:start}#g2 svg{min-width:840px}aside{position:sticky;top:64px;border-top:5px solid var(--ink);padding-top:14px}aside p{margin:0 0 9px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 14px;padding:0;list-style:none;font-size:14px}.key i{display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;border:1.5px solid}
+.algos{display:flex;flex-direction:column;gap:22px}.algo{background:var(--paper);padding:22px clamp(14px,2.4vw,28px)}
+.algo .meta{color:var(--soft);font-size:14px;margin:0 0 14px}.cols{display:grid;grid-template-columns:minmax(300px,430px) minmax(0,1fr);gap:30px}
+.f{display:flex;flex-direction:column;gap:20px}.st{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:26px;align-items:center}
+.bx{border:1.5px solid #1f64ad;background:#dceafa;padding:7px 12px;text-align:center;font-size:14px;line-height:1.4;position:relative}
+.st:not(:last-child) .bx::after{content:"";position:absolute;left:50%;top:100%;height:19px;border-left:1.6px solid #5d7371;margin-top:1px}
+.st:not(:last-child) .bx::before{content:"";position:absolute;left:50%;top:calc(100% + 12px);margin-left:-4px;border:5px solid transparent;border-top:8px solid #5d7371;border-bottom:0;z-index:1}
+.st.q .bx{background:#fff3c4;border:0;border-top:2px solid #a67c00;border-bottom:2px solid #a67c00;border-radius:22px;border-left:2px solid #a67c00;border-right:2px solid #a67c00}
+.st.e .bx{background:#d3eddd;border-color:#0b7f5b;border-radius:18px}
+.out{position:relative;font-size:13px;line-height:1.35;border-left:3px solid var(--red);padding-left:8px}.out::before{content:"";position:absolute;right:calc(100% + 3px);top:50%;width:24px;border-top:1.6px solid #5d7371}.out b{color:var(--red)}
+.yes{position:absolute;left:calc(50% + 12px);top:calc(100% + 1px);font-size:12px;font-weight:700;line-height:1.4}
+.say h4{margin:14px 0 2px;font-size:15px}.say h4:first-child{margin-top:0}.say p,.say ul{margin:0 0 6px}.say ul{padding-left:1.15em}.eq{display:block;background:#f0f4f3;padding:9px 12px;margin:6px 0 8px;white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere}
+.new-t{color:var(--green);font-weight:700}
+.scroll{overflow-x:auto;background:var(--paper);margin-bottom:22px}table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.5}th,td{text-align:left;vertical-align:top;padding:8px 12px;border-bottom:1px solid var(--line)}thead th{background:#d3dddb;white-space:nowrap}#vars table{min-width:880px}#vars td:nth-child(2){white-space:nowrap;font-weight:700}
+tr.grp th{background:var(--ink);color:#fff}
+.src{white-space:nowrap;font-weight:700;font-size:13px}.src.m{color:var(--green)}.src.t{color:var(--red)}.src.c{color:var(--blue)}.src.d{color:#6d4a92}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.tools input{font:inherit;padding:7px 11px;border:1.5px solid var(--ink);background:#fff;min-width:240px;color:var(--ink)}.tools button{font:inherit;font-size:15px;padding:6px 12px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}.tools button[aria-pressed=true]{background:var(--ink);color:#fff}
+:is(button,input,a,.scroll):focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.demo{background:var(--paper);padding:18px;margin:0 0 22px;display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:24px}.demo svg{width:100%;height:auto;display:block;background:#f5f8f7}.demo label{display:block;font-size:14px;margin:0 0 12px}.demo input{width:100%}.demo output{font-weight:700}
+.rec{display:grid;gap:0;background:var(--paper)}.rec article{display:grid;grid-template-columns:44px minmax(0,1fr);padding:18px 22px;border-bottom:1px solid var(--line)}.rec .n{font-size:24px;font-weight:700;color:var(--blue);line-height:1.2}.rec p{margin:4px 0}.rec .cost{color:var(--soft);font-size:14px}
+@media(max-width:960px){.two,.cols,.demo{grid-template-columns:minmax(0,1fr)}aside{position:static}}
+@media(max-width:480px){.st{grid-template-columns:minmax(0,1fr) 100px;gap:18px}.out::before{width:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{nav,aside,.tools,.demo{display:none}.two{display:block}.chart svg{min-width:0}.algo,.rec article,tr{break-inside:avoid}body{background:#fff}.scroll{overflow:visible}}
+</style></head><body>
+<header><h1>RC카 추적 로봇: 전체 코드와 알고리즘</h1><p>지금 저장소에 있는 코드가 실제로 하는 일을 정리했습니다. 웹캠이 RC카를 찾고, 로봇이 가서 60cm 거리를 두고 따라갑니다. 로봇이 차를 놓치면 칼만 필터가 예상한 위치로 이동해 다시 찾습니다.</p></header>
+<nav aria-label="페이지 내용"><a href="#nodes">노드 구성</a><a href="#mission">임무 순서도</a><a href="#chase">놓친 차 찾기</a><a href="#algo">알고리즘</a><a href="#vars">변수와 값</a><a href="#better">더 좋은 알고리즘</a><a href="#files">코드 파일</a><a href="#limits">남은 문제</a></nav>
+<main>
+<section id="nodes"><h2>노드 구성</h2><p>네모는 실행되는 프로그램, 빨간 글씨는 오가는 데이터입니다. 초록 선은 놓친 차를 찾기 위해 새로 추가한 부분입니다. 네모를 누르면 관련 알고리즘으로 이동합니다.</p>
+<div class="chart" id="g1"></div></section>
+
+<section id="mission"><h2>임무 순서도</h2><p>판단은 <code>mission_fsm.py</code>가 하고, 실제 이동은 <code>amr_controller_node.py</code>가 합니다. 단계를 누르면 설명이 나옵니다.</p>
+<ul class="key"><li><i style="background:#dceafa;color:#1f64ad"></i>이동·탐색</li><li><i style="background:#fff3c4;color:#a67c00"></i>판단</li><li><i style="background:#e8dff2;color:#75519c"></i>추적</li><li><i style="background:#ffe3c7;color:#b8670b"></i>복구</li><li><i style="background:#f9d5d1;color:#b13c32"></i>도킹</li><li><i style="background:#d3eddd;color:#0b7f5b"></i>대기·정지</li></ul>
+<div class="two"><div class="chart" id="g2"></div><aside aria-live="polite" id="info"></aside></div></section>
+
+<section id="chase"><h2>놓친 차 찾기: 칼만 예측 추격</h2><p>로봇 카메라의 시야는 좌우 약 20도뿐이라 차가 조금만 옆으로 가도 놓칩니다. 예전에는 마지막으로 본 자리로 갔지만, 이제 차가 지금 있을 것으로 예상되는 자리로 갑니다.</p>
+<div class="demo"><svg id="demo" viewBox="0 0 640 400" role="img" aria-label="놓친 차의 예측 위치 그림"></svg><div>
+<label>놓친 뒤 지난 시간 <output id="o1"></output><input type="range" id="r1" min="0" max="5" step="0.1" value="2.5"></label>
+<label>놓칠 때 차의 속도 <output id="o2"></output><input type="range" id="r2" min="0" max="1.5" step="0.05" value="1.2"></label>
+<label>감속 시간상수 τ <output id="o3"></output><input type="range" id="r3" min="0.5" max="6" step="0.1" value="1.5"></label>
+<p id="o4" style="margin:0;font-size:15px"></p></div></div>
+<div class="scroll"><table><thead><tr><th>놓친 뒤 위치 오차 (중앙값)</th><th>1초</th><th>2초</th><th>3초</th></tr></thead><tbody>
+<tr><td>마지막으로 본 위치 (예전 방식)</td><td>0.47 m</td><td>0.79 m</td><td>1.12 m</td></tr>
+<tr><td><b>칼만 예측, τ = 1.5초 (지금)</b></td><td><b>0.29 m</b></td><td><b>0.56 m</b></td><td><b>0.83 m</b></td></tr>
+<tr><td>등속으로 계속 간다고 예측 (τ 없음)</td><td>0.34 m</td><td>0.67 m</td><td>1.00 m</td></tr></tbody></table></div>
+<p style="max-width:48em">직진·회전·정지를 섞은 가상 주행 600회의 시뮬레이션 결과입니다(초당 4회 측정, 오차 5cm, 벽 없음). 실제 RC카로 잰 값이 아니므로 실차 확인이 필요합니다. 예측은 시간이 지날수록 부정확해지므로 웹캠이 차를 보고 있으면 웹캠 위치를 우선 반영합니다.</p></section>
+
+<section id="algo"><h2>알고리즘</h2><p>처리 순서대로 놓았습니다. 노란 칸은 판단, 오른쪽 빨간 글씨는 조건이 맞지 않을 때의 처리입니다.</p><div class="algos" id="algos"></div></section>
+
+<section id="vars"><h2>변수와 값</h2><p>실제로 적용되는 값입니다. <code>params.yaml</code>이 코드의 기본값을 덮어쓰면 덮어쓴 값을 적었습니다. 근거가 없는 값은 “임시”로 표시했습니다.</p>
+<ul class="key"><li><span class="src m">측정</span> 직접 재거나 시험한 값</li><li><span class="src c">계산</span> 다른 값에서 구했거나 공식 기본값</li><li><span class="src d">결정</span> 팀이나 사용자가 정한 값</li><li><span class="src t">임시</span> 근거가 없어 실험이 필요한 값</li></ul>
+<div class="tools"><input id="q" type="search" placeholder="변수 이름이나 의미 검색" aria-label="변수 검색"><button data-s="" aria-pressed="true">전체</button><button data-s="m" aria-pressed="false">측정</button><button data-s="c" aria-pressed="false">계산</button><button data-s="d" aria-pressed="false">결정</button><button data-s="t" aria-pressed="false">임시</button></div>
+<div class="scroll" tabindex="0"><table><thead><tr><th>변수</th><th>값</th><th>의미</th><th>근거</th><th>이 값을 고른 이유</th></tr></thead><tbody id="vt"></tbody></table></div></section>
+
+<section id="better"><h2>더 좋은 알고리즘</h2><p>효과가 클 것으로 보는 순서입니다. 아직 적용하지 않았고, 효과는 우리 로봇에서 재보지 않은 예상입니다.</p><div class="rec" id="rec"></div></section>
+
+<section id="files"><h2>코드 파일</h2><p>지금 실행에 쓰는 것과 쓰지 않는 것을 나누었습니다.</p><div class="scroll"><table><thead><tr><th>파일</th><th>하는 일</th><th>실행에 쓰임</th></tr></thead><tbody id="ft"></tbody></table></div></section>
+
+<section id="limits"><h2>남은 문제</h2><p>코드에는 있지만 실제 로봇에서 아직 확인하지 못했거나 알려진 약점입니다.</p>
+<ul style="max-width:52em;padding-left:1.2em;margin:0 0 50px">
+<li><b>60cm에서 Depth가 나오는지 모릅니다.</b> 팀 문서에 적힌 OAK-D Pro의 기본 최소 거리는 약 80cm이고, 이를 줄이는 <code>i_extended_disp</code>가 지금 꺼져 있습니다. 지금까지 나온 가장 가까운 값은 바닥의 68cm입니다.</li>
+<li><b>60cm에서는 차가 화면 아래쪽 끝에 닿습니다.</b> 로봇 중심에서 약 62cm보다 가까우면 상자 아래가 잘려 전진하지 않습니다. 멈추는 거리 65cm와 3cm 차이뿐입니다.</li>
+<li><b>Depth가 Wi-Fi에서 자주 끊깁니다.</b> 한 장이 약 1MB이고 처리 속도가 0~8 FPS로 크게 흔들렸습니다. 0.5초만 비어도 놓친 것으로 판단하므로, 차가 앞에 있어도 복구로 넘어갈 수 있습니다.</li>
+<li><b>추적 속도에 한계가 있습니다.</b> 최고 0.26 m/s라서 차가 더 빠르면 계속 멀어집니다.</li>
+<li><b>후진하지 않습니다.</b> 차가 로봇 쪽으로 다가오면 60cm를 유지하지 못합니다.</li>
+<li><b>추적 중에는 장애물을 피해 가지 않습니다.</b> 부딪히기 전에 멈추는 기능(collision_monitor)만 있고, 라이다보다 낮은 물체는 감지하지 못합니다.</li>
+<li><b>예측 추격은 가상 환경에서만 시험했습니다.</b> 실제 로봇과 RC카로는 아직 돌려보지 않았습니다.</li></ul></section>
+</main>
+<script>
+const esc=s=>s, $=s=>document.querySelector(s);
+/* ---------- SVG 그래프 ---------- */
+function box(id,x,y,w,h,cls,lines,q){const L=lines.map((t,i)=>`<text x="${x}" y="${y+5+(i-(lines.length-1)/2)*18}" class="${i==0?'t':''}">${t}</text>`).join('');
+ const shape=q?`<path d="M${x-w/2} ${y}L${x-w/2+22} ${y-h/2}H${x+w/2-22}L${x+w/2} ${y}L${x+w/2-22} ${y+h/2}H${x-w/2+22}Z"/>`:`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="4"/>`;
+ return `<g class="node ${cls}" data-id="${id}" tabindex="0" role="button" aria-label="${lines.join(' ')}">${shape}${L}</g>`}
+const E=(d,c='')=>`<path class="edge ${c}" d="${d}" marker-end="url(#${c.includes('new')?'ag':'ar'})"/>`, T=(x,y,t,c='')=>`<text class="lab ${c}" x="${x}" y="${y}">${t}</text>`;
+const defs=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#5d7371"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0b7f5b"/></marker></defs>`;
+$('#g1').innerHTML=`<svg viewBox="0 0 1200 560" role="group" aria-label="노드와 토픽 구성도">${defs}
+${E('M170 90H215')}${E('M385 90H455')}${E('M655 90H930')}${E('M555 122V215')}
+${E('M170 400H235')}${E('M435 400H930')}${E('M335 367V255H455')}
+${E('M655 240H790V120H930')}${E('M655 270H880V385H930')}${E('M655 215H740V104H930','new')}
+${E('M1010 132V365')}${E('M1090 365V132')}
+${E('M1050 435V480')}${E('M930 510H655')}${E('M455 510H88V432','dash')}
+${T(420,72,'영상','d')}${T(790,82,'/webcam/detections (bbox)','d')}${T(497,170,'bbox','d')}
+${T(690,392,'/rc_car/detection_2d (판단과 주행 둘 다 사용)','d')}${T(330,320,'/rc_car/detection_3d','d')}
+${T(832,192,'webcam_point,','d')}${T(832,208,'target_point','d')}${T(812,330,'target_state','d')}${T(812,346,'(위치·속도)','d')}
+<text class="lab" style="fill:#0b7f5b" x="735" y="160" text-anchor="end">predicted_point</text>
+${T(985,240,'state, goal','d')}${T(1125,240,'nav_result','d')}${T(1112,463,'이동·회전·속도','d')}${T(790,500,'cmd_vel','d')}${T(300,500,'로봇이 움직이면 카메라도 움직임')}
+${box('image',88,90,160,60,'ext',['고정 웹캠','1280×720'])}${box('image',300,90,168,60,'move',['image_publisher','영상 받기'])}
+${box('yolo',555,90,200,64,'move',['webcam_vision_node','YOLO11n 인식'])}
+${box('sync',88,400,160,60,'ext',['로봇 OAK-D','RGB + Depth'])}${box('depth3d',335,400,200,66,'move',['amr_vision_node','YOLO26s + 3D 위치'])}
+${box('kalman',555,245,200,66,'track',['map_webcam_sync_node','지도 좌표 + 칼만 필터'])}
+${box('fsm',1050,100,240,64,'state',['mission_manager_node','무엇을 할지 판단'])}
+${box('follow',1050,400,240,68,'track',['amr_controller_node','이동·추적·도킹 실행'])}
+${box('nav2',1050,510,240,60,'ext',['Nav2','경로 이동, 충돌 방지'])}${box('nav2',555,510,200,60,'ext',['Create 3','바퀴, 도킹'])}</svg>`;
+$('#g1').onclick=e=>{const g=e.target.closest('.node');if(g)document.getElementById('a-'+g.dataset.id).scrollIntoView()};
+const X=300,Y2=690,INFO={
+wait:['WAIT_WEBCAM','고정 웹캠에서 RC카가 나타나기를 기다립니다. 로봇은 움직이지 않습니다.','다음으로 가는 조건: RC카가 5프레임 연속으로 보이고, 도킹 상태를 알고 있을 것.'],
+dgo:['출발 판단','한 번이라도 안 보이면 0부터 다시 셉니다. 웹캠 메시지가 1초 끊겨도 0으로 돌아갑니다.','도크 밖이면 언도킹을 건너뜁니다.'],
+undock:['UNDOCK','Create 3의 언도킹 동작으로 뒤로 나온 뒤 180도 돕니다. 총 2번까지 시도합니다.','도킹 중에는 라이다가 꺼져 있어서, 나온 뒤 로봇 위치가 새로 계산될 때까지 최대 30초 기다립니다.'],
+nav:['SEARCH: 이동','웹캠이 알려준 차 위치에서 1m 떨어져 차를 바라보는 자리로 갑니다. 경로는 Nav2가 만듭니다.','이동 중에 로봇 카메라가 차를 보더라도 멈추지 않습니다. 기존 순서도의 규칙입니다.'],
+spin:['SEARCH: 한 바퀴 회전','도착하면 0.5 rad/s로 360도 돌며 찾습니다. 약 13초 걸립니다.'],
+dfound:['발견 판단','회전하는 동안 로봇 카메라의 인식 ROI 안, 2.5m 이내에서 RC카가 3프레임 연속으로 보여야 발견으로 봅니다.'],
+cancel:['CANCEL','Nav2 이동이나 회전을 취소하고, 완전히 끝났다는 답을 기다립니다. 기다리지 않으면 두 속도 명령이 섞입니다.'],
+track:['TRACK_AND_APPROACH','Nav2 대신 직접 속도를 계산해 차를 화면 가운데에 두고 60cm 거리를 유지합니다. 후진하지 않습니다.'],
+dlost:['소실 판단','로봇 카메라가 0.5초 동안 차를 못 보면 놓친 것으로 봅니다. 추적 속도도 같은 0.5초 기준으로 0이 됩니다.'],
+lost:['LOST_RECOVERY (새 방식)','① 차의 예상 위치가 시야 밖이면 그 방향으로 먼저 돕니다. ② 예상 위치에서 1m 떨어진 자리로 이동합니다. ③ 도착해도 안 보이면 한 바퀴 돕니다.','그동안 예상 위치가 0.5m 넘게 바뀌면 최소 2초 간격으로 목표를 새로 잡습니다. 예측이 없으면 마지막으로 본 위치로 갑니다.'],
+dre:['재발견 판단','처음 놓친 때부터 30초 안에 3프레임 연속으로 보이면 다시 추적합니다. 목표가 바뀌어도 30초는 늘어나지 않습니다.'],
+fail:['실패 횟수 +1','이동 실패, 한 바퀴 돌아도 못 찾음, 30초 안에 재발견 실패가 각각 1회입니다.'],
+d3:['3회 실패?','3회가 되면 도크로 돌아가고, 아니면 웹캠의 최신 위치로 다시 탐색합니다.'],
+dock:['DOCK','도크 앞까지 Nav2로 간 뒤, 3초 안에 도크 신호가 보이면 도킹합니다. 총 3번까지 시도합니다.'],
+stop:['STOP','그 자리에 멈춥니다. /mission/stop 요청, 출발 후 180초 초과, 언도킹이나 도킹의 반복 실패 때 들어갑니다.'],
+rearm:['다시 준비','도킹을 마쳤거나 정지한 뒤, 웹캠에서 차가 5프레임 연속 사라지거나 /mission/restart를 받으면 처음으로 돌아갑니다.','즉 차가 웹캠에서 나갔다 들어오면 로봇이 자동으로 다시 출발합니다.']};
+$('#g2').innerHTML=`<svg viewBox="0 0 1120 1130" role="group" aria-label="임무 상태 순서도">${defs}
+${E('M300 80V113')}${E('M300 177V232')}${E('M430 145H575')}${E('M690 175V206H400V232')}
+${E('M300 288V323')}${E('M300 377V413')}${E('M300 477V523')}${E('M300 577V613')}${E('M300 677V713')}${E('M300 777V823','new')}${E('M300 907V953')}
+${E('M170 145H110V55H185')}${E('M170 985H60V550H185')}${E('M430 985H690V477')}${E('M430 445H575')}${E('M430 745H500V645H415')}
+${E('M690 413V362')}${E('M690 298V260H415')}${E('M805 330H865')}${E('M980 298V172')}${E('M980 113V55H415')}
+${E('M425 890H545V840H428','new')}${E('M980 613V400H1108V145H1088')}${E('M415 660H865','dash')}${E('M930 362V613','dash')}
+${T(318,206,'예, 도크 밖')}${T(500,136,'예, 도킹 중')}${T(140,46,'아니오')}${T(318,503,'예')}${T(500,436,'한 바퀴 돌아도 없음')}${T(320,800,'예')}${T(470,736,'아니오')}${T(120,976,'예')}${T(560,976,'아니오 (30초)')}${T(835,321,'예')}${T(712,284,'아니오')}
+${T(615,862,'예상 위치가 0.5m 넘게 바뀌면')}${T(615,879,'목표를 다시 잡음')}${T(640,650,'정지 요청 또는 180초 초과 (탐색·추적·복구 모두)')}${T(885,520,'3번 실패')}
+${T(840,46,'차가 웹캠에서 사라짐 또는 재시작 요청')}
+${box('wait',300,52,230,56,'state',['WAIT_WEBCAM','웹캠으로 감시'])}${box('dgo',300,145,260,64,'ask',['웹캠 5프레임 연속?','도킹 상태 확인'],1)}${box('undock',690,145,230,60,'move',['UNDOCK','도크에서 나오기'])}
+${box('nav',300,260,230,56,'move',['SEARCH 이동','차에서 1m 떨어진 자리'])}${box('spin',300,350,230,54,'move',['SEARCH 회전','360도 돌며 찾기'])}${box('dfound',300,445,260,64,'ask',['로봇 카메라에','3프레임 연속?'],1)}
+${box('cancel',300,550,230,54,'move',['CANCEL','이동·회전 취소 완료 대기'])}${box('track',300,645,230,64,'track',['TRACK_AND_APPROACH','60cm 거리로 따라가기'])}${box('dlost',300,745,260,64,'ask',['0.5초 동안 못 봄?'],1)}
+${box('lost',300,865,250,84,'recover',['LOST_RECOVERY','칼만 예상 위치로 이동','→ 한 바퀴 돌며 찾기'])}${box('dre',300,985,260,64,'ask',['3프레임 연속','다시 보임?'],1)}
+${box('fail',690,445,230,64,'recover',['실패 횟수 +1'])}${box('d3',690,330,230,64,'ask',['실패 3회?'],1)}${box('dock',980,330,230,64,'dock',['DOCK','도크 앞 이동 → 도킹'])}${box('rearm',980,142,210,60,'state',['다시 준비','임무 종료 상태'])}${box('stop',980,645,230,64,'state',['STOP','그 자리에 정지'])}
+<text x="690" y="1080" class="lab" style="fill:#506664">초록 선은 칼만 예측 추격에서 새로 생긴 흐름입니다.</text></svg>`;
+function show(id){const d=INFO[id];if(!d)return;$('#info').innerHTML=`<h3>${d[0]}</h3>`+d.slice(1).map(p=>`<p>${p}</p>`).join('');document.querySelectorAll('#g2 .node').forEach(n=>n.classList.toggle('on',n.dataset.id==id))}
+$('#g2').onclick=e=>{const g=e.target.closest('.node');if(g)show(g.dataset.id)};
+document.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.classList?.contains('node')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});show('lost');
+/* ---------- 예측 그림 ---------- */
+function demo(){const t=+$('#r1').value,v=+$('#r2').value,tau=+$('#r3').value,s=90,go=v<.25?0:Math.min(v,1.5)*tau*(1-Math.exp(-t/tau)),mx=v<.25?0:Math.min(v,1.5)*tau,ang=.15,cx=300,cy=150,c=Math.cos(ang),n=Math.sin(ang);
+let dx=go*s*c,dy=go*s*n;const wall=600;let hit=false;if(cx+dx>wall-4){const k=(wall-4-cx)/dx;dx*=k;dy*=k;hit=true}const px=cx+dx,py=cy+dy,rx=170,ry=330;
+const a0=Math.atan2(cy-ry,cx-rx),R=330,fx=a=>rx+R*Math.cos(a),fy=a=>ry+R*Math.sin(a);
+const a1=Math.atan2(py-ry,px-rx),d=Math.hypot(px-rx,py-ry),sx=px-(px-rx)/d*s,sy=py-(py-ry)/d*s;
+$('#demo').innerHTML=`${defs}<path d="M${rx} ${ry}L${fx(a0-.35)} ${fy(a0-.35)}A${R} ${R} 0 0 1 ${fx(a0+.35)} ${fy(a0+.35)}Z" fill="#dceafa"/><rect x="${wall}" y="0" width="40" height="400" fill="#5d7371"/><text x="620" y="205" fill="#fff" font-size="15" text-anchor="middle">벽</text>
+<path d="M${cx} ${cy}L${px} ${py}" stroke="#b8670b" stroke-width="3" stroke-dasharray="7 5"/><path d="M${rx} ${ry}L${sx} ${sy}" stroke="#0b7f5b" stroke-width="3" marker-end="url(#ag)" fill="none"/>
+<rect x="${cx-13}" y="${cy-9}" width="26" height="18" fill="#fff" stroke="#b8670b" stroke-width="2"/><rect x="${px-13}" y="${py-9}" width="26" height="18" fill="#b8670b"/><circle cx="${rx}" cy="${ry}" r="17" fill="#17302f"/>
+<text x="${cx-20}" y="${cy-18}" font-size="14" text-anchor="end">마지막으로 본 위치</text><text x="${Math.min(px,520)}" y="${py-20}" font-size="14" font-weight="700" fill="#8a4c05" text-anchor="middle">예상 위치</text><text x="${rx}" y="${ry+38}" font-size="14" text-anchor="middle">로봇</text><text x="${rx+60}" y="${ry-10}" font-size="13" fill="#1f64ad">카메라 시야 40도</text>`;
+$('#o1').value=t.toFixed(1)+'초';$('#o2').value=v.toFixed(2)+' m/s';$('#o3').value=tau.toFixed(1)+'초';
+const turn=Math.atan2(Math.sin(a1-a0),Math.cos(a1-a0));$('#o4').innerHTML=(v<.25?'0.25 m/s보다 느리면 서 있는 차로 보고 제자리를 유지합니다.':`차가 ${go.toFixed(2)}m 갔다고 예상합니다. 아무리 기다려도 ${mx.toFixed(2)}m보다 멀리 가지 않습니다.${hit?' 벽에 닿아 벽 앞에서 멈췄습니다.':''}`)+` 로봇이 돌아야 할 각도는 ${Math.abs(turn*57.3).toFixed(0)}도입니다. ${Math.abs(turn)>.35?'시야 밖이라 먼저 돌고 이동합니다.':'시야 안이라 바로 이동합니다.'}`}
+['#r1','#r2','#r3'].forEach(i=>$(i).oninput=demo);demo();
+/* ---------- 알고리즘 ----------  [종류, 내용, 아니오일 때, 예 표시] */
+const A=[
+['calib','1. 웹캠 보정 (호모그래피)','auto_calibrate.py, calibrate_homography.py',[
+['s','영상 40장 중 뒤 15장의 중앙값'],['s','HSV 색으로 주황 테이프만 남기기'],['s','윤곽을 감싸는 가장 큰 삼각형으로 ㄱ자 모서리 찾기'],['s','바깥 변 두 개에 직선을 맞춰 교점 계산'],['q','7점 중 6점 이상 찾음?','저장하지 않고 이유 출력'],['q','한 점을 빼고 계산해도 오차 3cm 이하?','저장하지 않고 이유 출력'],['e','변환 행렬 H 저장 (이전 값은 .bak)']],
+'웹캠 화면의 점을 지도 좌표(m)로 바꾸는 3×3 행렬을 만듭니다. 바닥은 평면이므로 행렬 하나로 충분합니다.','[x·w, y·w, w]ᵀ = H · [u, v, 1]ᵀ\n지도 좌표 = (x, y)',['행렬의 미지수는 8개이고 한 점이 식 2개를 주므로 최소 4점이 필요합니다. 7점을 써서 오차를 확인할 수 있습니다.','맞춤에 쓴 점의 오차는 항상 작게 나오므로, 그 점을 빼고 다시 계산한 오차로 판단합니다. 최근 보정의 결과는 0.81cm입니다.'],'렌즈 왜곡은 보정하지 않습니다. 바닥에서 떠 있는 점에는 맞지 않습니다.'],
+['image','2. 웹캠 영상 받기','2_0_a_image_publisher.py',[
+['s','카메라를 MJPG 1280×720, 30 FPS로 열기'],['q','실제 크기가 1280×720?','오류를 내고 종료'],['s','찍은 시각을 붙임'],['e','JPEG(품질 80)로 압축해 발행']],
+'영상을 읽어 다른 노드로 보냅니다. 크기가 달라지면 보정 행렬이 맞지 않으므로 다른 크기로는 실행하지 않습니다.','',['MJPG를 쓰는 이유: 비압축 영상은 USB 대역폭이 부족해 프레임 수가 크게 떨어집니다.','받는 쪽은 최신 1장만 남깁니다. 밀린 영상을 처리하면 옛날 위치를 따라가게 됩니다.'],''],
+['yolo','3. RC카 인식 (YOLO)','webcam_vision_node.py, vision_utils.py',[
+['s','JPEG 풀기'],['s','YOLO 추론'],['q','신뢰도 0.4 이상?','버림'],['q','종류가 RC카? (dummy 아님)','버림'],['e','bbox 발행. 없으면 빈 배열 발행']],
+'웹캠은 YOLO11n, 로봇은 YOLO26s로 RC카와 가짜 차(dummy)를 구분합니다.','',['안 보일 때도 빈 배열을 보내야 “못 봤다”와 “노드가 죽었다”를 구분하고 연속 프레임을 셀 수 있습니다.','웹캠은 겹친 상자를 종류와 관계없이 하나로 합칩니다(agnostic NMS). 같은 차가 rc_car와 dummy로 동시에 나오는 것을 막습니다.','RC카는 1대뿐이라 추적 번호 없이 신뢰도가 가장 높은 하나를 고릅니다.','YOLO11n은 시험 사진 rc 60장과 dummy 60장을 모두 맞혔습니다.'],'추적기(ByteTrack) 코드가 있지만 lap 패키지가 없어 지금은 쓰이지 않습니다.'],
+['w2m','4. 웹캠 픽셀 → 지도 좌표','map_webcam_sync_node.py on_webcam()',[
+['s','신뢰도가 가장 높은 RC카 선택'],['s','bbox 아래쪽 가운데 점 사용'],['s','H로 지도 좌표 계산'],['q','지도에서 빈 바닥? (여유 15cm)','버림'],['e','webcam_point 발행 + 탐색용 칼만에 입력']],
+'차가 지도 어디에 있는지 계산합니다.','u = cx,  v = cy + h/2',['H는 바닥의 점에만 맞으므로, bbox 중심이 아니라 바퀴가 닿는 아래쪽을 씁니다.','벽 안이나 지도 밖으로 계산되면 잘못 인식한 것으로 보고 버립니다. 벽에 붙은 차까지 버리지 않도록 15cm 여유를 둡니다.'],'차의 앞면이나 옆면이 보이면 아래쪽 가운데 점이 차 중심과 조금 어긋납니다. 그래서 필터에서 웹캠 오차를 10cm로 크게 봅니다.'],
+['sync','5. RGB와 Depth 시각 맞추기','amr_vision_node.py ApproximateTimeSynchronizer',[
+['s','RGB와 Depth를 각각 최근 3장 보관'],['q','찍은 시각 차이가 0.1초 이하?','짝이 올 때까지 대기'],['e','한 쌍으로 처리 시작']],
+'다른 순간에 찍은 영상과 거리를 섞으면 움직이는 차의 위치가 틀어지므로, 같은 순간끼리 짝을 짓습니다.','',['실제 로봇에서 잰 두 영상의 시각 차이는 0.000초였습니다.','Depth는 한 장이 약 1MB라서 조각 하나만 빠져도 전체를 잃습니다. 다시 보내 주는 RELIABLE 방식으로 받습니다. 가상 시험에서 60장 중 12장만 오던 것이 60장 모두 왔습니다.'],''],
+['depth3d','6. 카메라 기준 3D 위치','vision_utils.py localize_detection_3d()',[
+['s','bbox 가운데 40% 영역의 Depth만 사용'],['s','0.15~8m 밖의 값과 빈 값 제거'],['q','남은 값이 있음?','3D 위치를 내지 않음'],['s','중앙값을 거리 Z로'],['e','초점거리로 X, Y 계산해 발행']],
+'화면의 상자와 거리로 차의 실제 위치를 구합니다.','X = (u − cx) · Z / f\nY = (v − cy) · Z / f',['상자 가장자리에는 바닥이나 뒤쪽 벽이 섞이므로 가운데만 봅니다.','평균은 튀는 값 하나에도 끌려가지만 중앙값은 절반이 틀릴 때까지 버팁니다.','카메라가 알려준 초점거리 570은 틀렸습니다. 바닥 테이프 간격 60cm가 109cm로 계산됐습니다. 그래서 직접 구한 970을 씁니다.'],'Depth 거리는 정면 벽에서 라이다보다 약 5% 크게 나왔습니다.'],
+['range','7. 최대 인식거리와 ROI','amr_vision_node.py _on_synced(), vision_utils.py inside_roi()',[
+['s','YOLO가 찾은 상자'],['q','상자 아래쪽 가운데가 인식 ROI 안?','버림'],['q','Depth 값이 있음?','2D만 발행 (거리 모름)'],['q','거리가 2.5m 이하?','버림 (못 본 것으로 처리)'],['e','2D와 3D 위치 발행']],
+'<span class="new-t">새로 추가했습니다.</span> 믿을 수 있는 거리와 바닥 영역에서 찾은 차만 씁니다. ROI는 두 가지입니다. <b>인식 ROI</b>는 차로 인정하는 영역이고, <b>전진 ROI</b>는 차가 들어와야 로봇이 앞으로 가는 영역입니다(15번에서 사용).<svg viewBox="0 0 704 704" style="width:min(100%,380px);height:auto;display:block;margin:10px 0;background:#eef2f1" role="img" aria-label="로봇 카메라 화면의 ROI"><rect y="429" width="704" height="275" fill="#d3eddd"/><rect x="247" y="429" width="212" height="275" fill="#a9d9bf"/><path d="M0 429H704" stroke="#0b7f5b" stroke-width="4"/><path d="M247 429V704M459 429V704" stroke="#0b7f5b" stroke-width="3" stroke-dasharray="10 7"/><g font-size="25" fill="#17302f"><text x="20" y="215">ROI 밖: 벽, 책상, 사람</text><text x="20" y="414">위 경계 429행</text><text x="262" y="560">전진 ROI</text><text x="262" y="590">가운데 30%</text><text x="20" y="560">인식 ROI</text></g><g fill="#fff" stroke="#b8670b" stroke-width="4"><rect x="500" y="422" width="52" height="27"/><rect x="492" y="590" width="190" height="94"/></g><g font-size="23" fill="#8a4c05"><text x="562" y="455">2.5m의 차</text><text x="500" y="580">0.7m의 차</text></g></svg>','바닥에 닿은 점의 행 = cy + f · 카메라 높이 / 거리\n2.5m: 354 + 970 · 0.244 / 2.5 = 449행',['팀 목표인 인식률 90%를 만족하는 마지막 거리가 2.5m입니다. 로봇 카메라 사진 28장의 차를 멀어진 크기로 줄여 시험했습니다. <b>2.0m 95%, 2.5m 92%, 2.75m 85%, 3.0m 77%, 4.0m 65%, 5.0m 42%</b>','인식 ROI의 위 경계는 449행에서 로봇이 1도 기울 때의 17행과 오차 3행을 뺀 429행입니다. 차는 바닥에만 있으므로 그 위의 상자는 잘못 인식한 것입니다.','ROI는 상자 전체가 아니라 아래쪽 가운데로 판단합니다. 상자 윗부분은 경계를 넘어도 됩니다.','영상을 잘라서 YOLO에 넣지 않고 결과만 거릅니다. 잘라 넣으면 차의 크기가 달라져 다시 시험해야 합니다.'],'사진을 줄여 만든 시험이라 실제 2.5m보다 멀리서 찍은 사진으로는 확인하지 못했습니다. 카메라 높이나 해상도가 바뀌면 다시 계산해야 합니다.'],
+['tf','8. 좌표계 바꾸기 (TF)','map_webcam_sync_node.py on_robot()',[
+['s','카메라 기준 위치와 찍은 시각'],['q','그 시각의 로봇 자세를 0.1초 안에 얻음?','측정 버림'],['s','odom 좌표로 변환해 칼만 필터에 입력'],['e','map 좌표로 바꿔 target_point 발행']],
+'로봇이 움직여도 차의 위치가 흔들리지 않도록 바닥에 고정된 좌표로 바꿉니다.','',['지금 자세가 아니라 영상을 찍은 순간의 자세를 씁니다. 0.5 rad/s로 돌 때 0.3초 늦은 자세를 쓰면 2m 앞의 차가 30cm 옆으로 밀립니다.','추적에는 odom을 씁니다. map은 위치를 다시 맞출 때 순간적으로 튈 수 있지만 odom은 부드럽게 이어집니다.'],''],
+['kalman','9. 칼만 필터 (위치와 속도)','logic.py ConstantVelocityKalman',[
+['s','측정 (x, y)와 시각 t 받기'],['q','이전 측정 뒤 1초 이내?','이 측정으로 새로 시작'],['q','이전 측정보다 나중에 찍힘?','버림'],['s','등속으로 현재 위치와 불확실성 예측'],['q','예측과 측정 차이가 0.7m 이하?','잘못된 값으로 보고 버림'],['s','칼만 이득 K로 예측과 측정을 섞음'],['e','위치와 속도 (x, y, vx, vy)']],
+'흔들리는 측정에서 위치를 다듬고, 직접 잴 수 없는 속도를 구합니다.','예측  x′ = F·x        P′ = F·P·Fᵀ + G·Gᵀ·σa²\n이득  K = P′·Hᵀ·(H·P′·Hᵀ + R)⁻¹\n갱신  x = x′ + K·(z − H·x′)     P = P′ − K·H·P′',['x는 상태, F는 등속 이동, P는 불확실성, σa는 차가 낼 수 있는 가속도, R은 측정 오차입니다.','측정이 정확할수록(R이 작을수록) 측정을 더 믿고, 차가 급하게 움직일수록(σa가 클수록) 예측을 덜 믿습니다.','필터를 두 개 씁니다. <b>추적용</b>은 로봇 측정만 odom에서, <b>탐색용</b>은 웹캠과 로봇 측정을 map에서 처리합니다. 웹캠의 오차가 정밀한 추적을 흔들지 않게 나눈 것입니다.'],'등속 모델이라 차가 급하게 돌면 한 박자 늦습니다.'],
+['predict','10. 놓친 차의 위치 예측','logic.py predict_ahead(), clamp_to_free()',[
+['s','0.2초마다 실행'],['q','마지막 측정 뒤 5초 이내?','예측 발행 중단'],['q','속도가 0.25 m/s 이상?','서 있는 차: 마지막 위치 유지'],['s','속도가 점점 줄어든다고 보고 이동 거리 계산'],['s','예상 경로를 5cm씩 확인해 벽 앞에서 멈춤'],['e','predicted_point 발행']],
+'<span class="new-t">새로 추가했습니다.</span> 로봇이 차를 보지 못할 때 지금 어디 있을지 계산합니다. 웹캠이 보고 있으면 웹캠 측정이 계속 들어와 실제 위치에 가깝고, 둘 다 못 보면 예측값이 됩니다.','이동 거리 = min(속도, 1.5) · τ · (1 − e^(−지난 시간/τ))',['등속으로 계속 예측하면 시간이 갈수록 끝없이 멀어집니다. 실제 차는 멈추거나 돌기 때문에 속도가 줄어든다고 보는 편이 2~3초 뒤 오차가 작았습니다.','정지한 차도 측정 잡음 때문에 속도가 0.26 m/s까지 나올 수 있어(시뮬레이션의 90%), 그보다 느리면 서 있다고 봅니다.'],'옆길로 꺾은 경우는 예측할 수 없습니다. 그래서 도착 후 한 바퀴 도는 동작을 함께 씁니다.'],
+['fsm','11. 임무 판단 (상태 머신)','mission_fsm.py, mission_manager_node.py',[
+['s','검출·좌표·도킹 상태·이동 결과 받기'],['s','현재 상태에 맞는 조건만 검사'],['q','상태를 바꿀 조건?','그대로 유지'],['e','목표(goal)를 먼저, 상태(state)를 나중에 발행']],
+'8개 상태 중 하나만 활성화해, 지금 해야 할 일 하나를 정합니다.','오인식이 N번 연속될 확률 ≈ pᴺ',['연속 프레임 확인: 한 장의 오인식이 10%라면 3장 연속은 약 0.1%입니다. 오인식이 서로 독립일 때의 계산이라 실제로는 더 높습니다.','놓침은 프레임 수가 아니라 시간으로 셉니다. 처리 속도가 흔들려도 판단 시간이 같습니다.','판단 코드에 ROS가 없어 로봇 없이 모든 전환을 시험할 수 있습니다.'],''],
+['ready','12. 이동 준비 확인','amr_controller_node.py not_ready()',[
+['q','지도를 받음?','기다렸다가 다시 확인'],['q','Nav2가 보임?','기다렸다가 다시 확인'],['q','로봇 위치가 1초 이내의 값?','기다렸다가 다시 확인'],['e','이동 시작']],
+'준비가 덜 됐으면 바로 실패 처리하지 않고 최대 30초 기다립니다. 30초를 넘기면 실패로 보고합니다.','',['실제로 겪은 문제입니다. 지도를 받기 전 0.002초 만에 3번 실패하고 도크로 돌아간 적이 있습니다.','도킹 중에는 라이다가 꺼집니다. 언도킹 직후의 위치가 31초 전 값이라 또 실패했습니다.'],''],
+['standoff','13. 설 자리 고르기','logic.py StandoffPlanner',[
+['s','지도에서 벽까지 30cm 이상 떨어진 칸 표시'],['s','차 둘레 1m 원에 10도 간격으로 후보 36개'],['s','벽에 가깝거나 차가 안 보이는 후보 제거'],['q','남은 후보 있음?','1.2m, 0.8m로 다시 시도'],['e','로봇에서 가장 가까운 후보, 차를 바라보는 방향']],
+'차의 위치를 그대로 목표로 주면 들이받으므로, 떨어져서 차가 보이는 자리를 고릅니다.','후보 = 차 위치 + 거리 · (cos θ, sin θ)',['벽까지 거리는 거리 변환(distance transform)으로 지도 전체를 한 번에 계산해 둡니다.','차까지 직선을 2.5cm 간격으로 검사해 벽에 가려지면 뺍니다. 벽 반대편에 서는 일을 막습니다.'],'직선거리로 가장 가까운 자리를 골라서, 벽을 돌아가야 하면 실제로는 더 멀 수 있습니다.'],
+['recover','14. 놓친 차 쫓아가기','amr_controller_node.py try_goal(), mission_fsm.py',[
+['s','예상 위치 받기 (없으면 마지막 위치)'],['q','예상 위치가 시야(±20도) 밖?','회전 생략'],['s','그 방향으로 먼저 회전'],['s','설 자리로 Nav2 이동'],['s','도착하면 360도 회전'],['e','3프레임 연속 보이면 추적 재개']],
+'<span class="new-t">새로 바꿨습니다.</span> 예전에는 마지막 위치로 가서 기다리기만 했습니다.','회전각 = atan2(차 − 로봇) − 로봇 방향',['회전이 이동보다 빨리 끝나므로, 돌기만 해도 다시 보일 가능성이 있어 먼저 돕니다.','이동 중 예상 위치가 0.5m 넘게 바뀌면 목표를 고칩니다. 너무 자주 고치면 이동이 계속 취소되므로 최소 2초 간격을 둡니다.'],''],
+['follow','15. 추적 속도 계산','logic.py follow_command(), size_position(), amr_controller_node.py track()',[
+['s','Depth 위치 + 상자 크기'],['q','Depth 위치가 0.5초 이내?','크기 거리만 사용'],['q','두 거리의 차이가 35% 이하?','가까운 쪽 사용'],['s','Depth 85% + 크기 15%'],['q','차가 전진 ROI(가운데 30%) 안?','회전만'],['q','상자 위아래가 안 잘림?','회전만 (아주 가까움)'],['q','거리가 0.65m보다 멂?','전진 정지, 회전만'],['e','거리에 비례해 전진 + 회전']],
+'<span class="new-t">새로 바꿨습니다.</span> 멀면 빠르게, 가까울수록 느리게 움직여 60cm 거리를 맞춥니다. 거리는 Depth와 차의 크기로 함께 계산합니다.<div style="overflow-x:auto"><table><tr><th>거리</th><th>전진 속도</th><th>회전 배율</th></tr><tr><td>1.12m 이상</td><td>0.26 m/s</td><td>100%</td></tr><tr><td>1.0m</td><td>0.20 m/s</td><td>91%</td></tr><tr><td>0.8m</td><td>0.10 m/s</td><td>75%</td></tr><tr><td>0.7m</td><td>0.05 m/s</td><td>68%</td></tr><tr><td>0.65m 이하</td><td>0</td><td>60~64%</td></tr></table></div>','크기 거리 = 67.5 / 상자 높이(px)\nd = 0.85·Depth 거리 + 0.15·크기 거리\nv = kv·(d − 0.6) + 차가 멀어지는 속도,  0 ≤ v ≤ 0.26\nω = 회전 배율·kw·θ + 차가 옆으로 움직이는 각속도',['상자 높이 × 거리는 사진 26장에서 59~89로 거의 일정했습니다. 너비 × 거리는 차의 방향에 따라 83~285로 크게 달라져 쓰지 않습니다.','두 거리가 크게 다르면 하나가 틀린 것입니다. Depth가 차 뒤의 벽을 잰 경우에도 가까운 쪽을 쓰므로 차로 돌진하지 않습니다.','차의 속도를 미리 더해 움직이는 차를 늦게 따라가는 것을 줄입니다. 지연 0.3초를 넣은 모의시험에서 초속 15cm로 멀어지는 차와 0.67~0.76m를 유지했습니다. 최고 속도가 0.15일 때는 1.25m에서 더 좁히지 못했습니다.','v를 0보다 작게 하지 않아 후진하지 않습니다. 뒤쪽에는 카메라가 없습니다.'],'차가 로봇 쪽으로 다가오면 물러나지 못해 거리가 60cm보다 줄어듭니다. 크기 거리는 오차가 보통 7%, 최대 24%라서 Depth가 없을 때는 60cm를 정확히 맞추지 못합니다.'],
+['action','16. 동작을 하나씩 실행','amr_controller_node.py run_action(), stop_then()',[
+['s','새 지시 받기'],['q','실행 중인 동작이 있음?','바로 시작'],['s','취소 요청'],['s','완전히 끝날 때까지 기다림'],['e','새 동작 시작']],
+'Nav2 이동과 직접 속도 제어가 동시에 바퀴를 움직이지 못하게 합니다.','',['취소를 요청해도 로봇은 바로 멈추지 않습니다. 끝났다는 답을 받은 뒤에만 다음 동작을 시작합니다.','같은 상태가 다시 와도 새 지시로 봅니다. 재시도와 목표 갱신을 같은 방법으로 처리합니다.'],''],
+['nav2','17. 이동과 충돌 방지 (Nav2)','config/nav2.yaml, nav_activate.py',[
+['s','AMCL: 라이다와 지도로 로봇 위치 추정'],['s','NavFn(Dijkstra): 전체 경로'],['s','DWB: 속도 후보 중 점수가 가장 좋은 것'],['s','velocity_smoother: 급가속 제한'],['q','1.2초 안에 부딪히지 않음?','속도를 줄여 멈춤'],['e','바퀴로 전달 (cmd_vel)']],
+'TurtleBot4 기본 설정에서 회전 속도와 후진 금지만 바꾼 복사본을 씁니다.','',['추적 속도도 cmd_vel_nav로 보내 뒤의 두 안전 단계를 똑같이 거칩니다.','Nav2는 켜지다가 응답을 잃고 멈추는 일이 반복됐습니다. nav_activate가 각 노드의 상태를 보고 끝까지 켭니다.'],'']];
+const flow=st=>'<div class="f">'+st.map(([k,t,no])=>`<div class="st ${k}"><div class="bx">${t}${k=='q'?'<span class="yes">예</span>':''}</div>${no?`<div class="out"><b>아니오</b><br>${no}</div>`:''}</div>`).join('')+'</div>';
+$('#algos').innerHTML=A.map(([id,n,f,st,what,eq,why,lim])=>`<article class="algo" id="a-${id}"><h3>${n}</h3><p class="meta"><code>${f}</code></p><div class="cols">${flow(st)}<div class="say"><h4>하는 일</h4><p>${what}</p>${eq?`<span class="eq">${eq}</span>`:''}<h4>이렇게 하는 이유</h4><ul>${why.map(w=>`<li>${w}</li>`).join('')}</ul>${lim?`<h4>약점</h4><p>${lim}</p>`:''}</div></div></article>`).join('');
+/* ---------- 변수 ---------- m 측정 c 계산 d 결정 t 임시 */
+const V=[
+['웹캠과 인식'],
+['width, height','1280, 720','웹캠 영상 크기 (px)','d','사용자가 정한 값. 보정 행렬도 이 크기에서 만들어 바꾸면 다시 보정해야 함'],
+['fps','30','웹캠 촬영 속도','m','이 웹캠의 1280×720 MJPG에서 약 30 FPS가 나오는 것을 확인'],
+['JPEG 품질','80','웹캠 영상 압축 정도','t','같은 PC 안에서만 보내 크기 부담이 적음. 인식률과 비교해 보지는 않음'],
+['conf_threshold','0.4','이보다 확신이 낮은 인식은 버림','t','시험 사진에서는 문제가 없었지만, 실제 조명에서 0.3~0.6을 비교하는 실험이 필요'],
+['device','자동','YOLO를 돌릴 장치','c','GPU가 있으면 GPU를 씀'],
+['로봇 3D 위치 (amr_vision)'],
+['focal_length_px','970','로봇 카메라 초점거리 (px)','m','카메라가 준 570은 테이프 60cm를 109cm로 계산. 테이프 간격과 바닥으로 구한 값이 930~990'],
+['sync_slop','0.10초','RGB와 Depth의 시각 차이 허용','d','팀원 설정. 실제 차이는 0.000초라 여유가 있음'],
+['patch_ratio','0.40','Depth를 읽는 상자 가운데 비율','d','팀 설계의 30~50% 범위의 중간. 가장자리의 배경을 피함'],
+['min_depth_m, max_depth_m','0.15, 8.0','쓸 Depth 범위 (m)','t','팀원 설정. 실내 크기를 넘는 값과 0을 거르는 용도'],
+['max_distance_m','2.5 m','로봇 카메라의 최대 인식거리','m','거리별 인식률 시험에서 팀 목표 90%를 만족한 마지막 거리 (2.5m 92%, 2.75m 85%). 전에는 제한이 없었음'],
+['roi','왼쪽 0, 위 0.61, 오른쪽 1, 아래 1','인식 ROI (화면 크기에 대한 비율)','c','바닥 2.5m 지점이 449행. 로봇이 1도 기우는 여유 17행과 오차 3행을 빼면 429행 = 704의 61%'],
+['imgsz','640','YOLO 입력 크기','c','YOLO의 표준 입력 크기. 704 영상과 비슷함'],
+['지도와 칼만 필터'],
+['margin','0.15 m','빈 바닥 판정의 여유','t','벽에 붙은 차를 버리지 않도록 차 폭 정도로 잡음'],
+['meas_std','0.05 m','로봇 측정의 오차 (R)','t','실측하지 않음. 차를 세워 두고 측정값의 흩어짐을 재면 구할 수 있음'],
+['webcam_std','0.10 m','웹캠 측정의 오차','t','보정 오차는 1cm 이하지만, 상자 아래쪽이 차 중심과 달라 로봇의 2배로 잡음'],
+['accel_std','1.0 m/s²','차의 가속도 크기 (σa)','t','0.5~2.0을 비교한 시뮬레이션에서 결과가 크게 다르지 않아 중간 값 사용'],
+['gate_m','0.7 m','예측과 이보다 다르면 버림','c','초당 4회 측정에서 1.5 m/s인 차가 한 번에 0.38m 이동. 여기에 여유를 더함'],
+['reset_sec','1.0초','측정이 이만큼 없으면 새로 시작','t','오래된 속도로 계산한 예측을 믿지 않기 위함'],
+['predict_tau_sec (τ)','1.5초','놓친 차가 느려지는 시간','c','시뮬레이션에서 1.5~3초가 비슷하게 좋았음. 덜 멀리 예측하는 1.5초 선택'],
+['v_min','0.25 m/s','이보다 느리면 서 있는 차','c','서 있는 차에서도 잡음 때문에 나오는 속도가 90%까지 0.26 m/s (시뮬레이션)'],
+['v_max (예측)','1.5 m/s','예측에 쓰는 속도 상한','t','RC카의 실제 최고 속도를 재지 않음. 튄 속도로 멀리 예측하는 것을 막음'],
+['predict_horizon_sec','5.0초','예측을 계속 내보내는 시간','c','τ의 3배가 지나면 예상 이동의 95% 이상이 끝나 더 내보내도 같은 위치'],
+['예측 주기','0.2초','예상 위치를 발행하는 간격','c','목표 갱신 간격 2초보다 충분히 짧음'],
+['임무 판단 (mission_manager)'],
+['webcam_confirm_frames','5','이만큼 연속으로 보이면 출발','d','팀 결정. 30 FPS에서 약 0.17초. 실험 1에서 확인 예정'],
+['webcam_absent_frames','5','이만큼 연속으로 안 보이면 다시 준비','t','출발 기준과 같게 맞춤. 잠깐 가려져도 재출발할 수 있어 늘리는 것을 검토'],
+['robot_confirm_frames','3','로봇 카메라 발견 확정','c','추적기 SORT, DeepSORT의 기본값과 같음'],
+['target_lost_timeout_sec','0.5초','이 시간 못 보면 놓친 것','d','팀 결정. 추적 속도를 0으로 하는 기준과 같게 맞춤. 4 FPS라면 2장만 빠져도 해당'],
+['lost_recovery_timeout_sec','30초','놓친 차를 찾는 시간','c','이동 약 10초 + 한 바퀴 13초 + 여유. 기본값 10초로는 회전을 마칠 수 없음'],
+['chase_update_m','0.5 m','예상 위치가 이만큼 바뀌면 목표 갱신','c','Nav2 도착 허용 오차 0.25m의 2배. 이보다 작으면 옮길 의미가 적음'],
+['chase_update_sec','2.0초','목표 갱신 최소 간격','t','너무 잦으면 이동이 계속 취소됨'],
+['max_search_failures','3','이만큼 실패하면 도크로 복귀','d','팀 결정. 한 번 성공률이 70%라면 3번 안에 성공할 확률 97%'],
+['mission_timeout_sec','180초','임무 전체 제한시간','t','근거 없음. 실험 4에서 성공한 임무의 시간을 재서 정할 값'],
+['webcam_stale_sec','1.0초','웹캠이 끊기면 연속 횟수 초기화','c','Nav2 velocity_smoother의 입력 끊김 기본값과 같음'],
+['max_undock_tries, max_dock_tries','2, 3','언도킹, 도킹 시도 횟수','d','팀 결정'],
+['dock_front_x, y, yaw','-0.10, -0.01, -0.283','도크 앞 자리와 바라볼 방향 (m, rad)','m','언도킹 직후 로봇의 지도 위치를 읽고 방향을 180도 뒤집음. 실제 도킹에 한 번 성공'],
+['tick_hz','10','시간 조건을 검사하는 횟수 (초당)','d','팀 결정. 가장 짧은 기준 0.5초보다 5배 촘촘함'],
+['이동과 추적 (amr_controller)'],
+['target_distance (D)','0.6 m','따라갈 때 유지하는 거리','d','사용자가 정한 값. 로봇 중심 기준이라 앞면에서는 약 0.4m'],
+['distance_tolerance','0.05 m','이 안이면 멈춤','c','0.1로 두면 0.7m에서 멈춰 버려 절반으로 줄임'],
+['search_standoff','1.0 m','찾으러 갈 때 차와의 거리','t','60cm보다 멀어 부딪히지 않고, Depth 최소 거리(약 0.8m)보다 멂'],
+['clearance','0.30 m','설 자리와 벽 사이 거리','c','로봇 반지름 0.189m + 여유 약 0.11m'],
+['v_max (추적)','0.26 m/s','멀 때의 최고 전진 속도','d','Nav2 최고 속도와 같음. 전의 0.15로는 초속 15cm로 멀어지는 차를 따라잡지 못함 (모의시험)'],
+['w_max','0.6 rad/s','추적 최고 회전 속도','t','영상이 흐려지지 않도록 낮게 잡음'],
+['kv','0.5','거리 오차 → 전진 속도','t','1.12m(오차 0.52m)부터 감속. 지연 0.3초를 넣은 모의시험에서 서 있는 차 앞 0.61~0.63m에 멈춤'],
+['kw','1.0','각도 오차 → 회전 속도','t','20도(0.35 rad) 벗어나면 0.35 rad/s로 회전'],
+['roi_ratio','0.3','전진 ROI: 이 안에 들어와야 전진','t','화면 가운데 30%는 좌우 6.2도. 멈추는 거리 0.65m에서 좌우 약 8cm라 차가 화면에 충분히 들어옴. 회전이 잦으면 0.4로 늘려 비교'],
+['size_px_m','67.5 px·m','상자 높이 × 거리. 크기로 거리를 계산','m','로봇 카메라 사진 26장(0.73~2.63m)의 중앙값. 거리는 바닥 접점 위치로 계산. 오차는 중앙값 7%, 최대 24%'],
+['size_weight','0.15','거리 계산에서 크기의 비율','c','오차 비율(Depth 5%, 크기 12%)의 제곱에 반비례하게 나누면 크기가 15%'],
+['size_mismatch','0.35','두 거리가 이 비율보다 다르면 가까운 쪽 사용','c','크기 오차 최대 24%와 Depth 오차 5%를 더한 것보다 크게 잡음'],
+['near_turn_ratio','0.6','목표 거리에서의 회전 배율','t','최고 회전 속도가 0.36 rad/s가 됨. 0.65m 앞에서 옆으로 초속 23cm로 가는 차까지 따라 돌 수 있음'],
+['input_timeout_sec','0.5초','정보가 오래되면 속도 0','d','팀의 안전 정지 기준'],
+['ready_timeout_sec','30초','지도·위치·Nav2를 기다리는 시간','t','언도킹 뒤 라이다가 다시 켜질 시간을 넉넉히 줌'],
+['HALF_FOV','0.35 rad','로봇 카메라 시야의 절반','c','atan(352 / 970) = 20도'],
+['제어 주기','0.05초','추적 속도를 계산하는 간격','c','Nav2 제어 주기 20Hz와 같음'],
+['도크 확인 시간','3.0초','도크 신호를 기다리는 시간','t','도착 직후 신호가 늦게 들어오는 경우를 고려'],
+['Nav2 (nav2.yaml)'],
+['max_rotational_vel','0.5 rad/s','한 바퀴 돌 때의 속도','c','기본 1.0에서 줄임. 4 FPS에서 한 장당 7도씩 돌아 시야 40도 안에 5장 이상 찍힘'],
+['min_velocity (전진축)','0 m/s','후진 속도 제한','d','기본 −0.26에서 변경. 후진 금지 규칙'],
+['max_vel_x','0.26 m/s','Nav2 최고 속도','c','TurtleBot4 기본 설정'],
+['xy_goal_tolerance','0.25 m','도착으로 볼 거리','c','TurtleBot4 기본 설정'],
+['inflation_radius','0.45 m','벽 주변을 피하는 폭','c','TurtleBot4 기본 설정'],
+['time_before_collision','1.2초','충돌 전 감속을 시작하는 시간','c','TurtleBot4 기본 설정. 0.26 m/s에서 약 31cm 전'],
+['자동 보정 (auto_calibrate)'],
+['MIN_POINTS','6','찾아야 하는 최소 테이프 수','c','4점이면 계산은 되지만 오차를 알 수 없음. 1점은 가려져도 되게 함'],
+['MAX_ERROR_M','0.03 m','저장을 허용하는 오차','t','로봇 측정 오차 5cm보다 작게 잡음'],
+['radius','60 px','예상 위치에서 찾는 범위','m','가상으로 화면을 옮긴 시험: 25px 이동은 40번 모두, 45px은 35번 성공, 90px 이상은 모두 거부'],
+['HSV 범위','(3,45,80)~(22,255,255)','주황 테이프 색','m','채도 기준이 높았을 때 7점 중 4점만 찾아, 45로 낮춰 7점을 모두 찾음']];
+const SN={m:'측정',c:'계산',d:'결정',t:'임시'};let sf='';
+function vt(){const q=$('#q').value.trim().toLowerCase();let h='',g='';for(const r of V){if(r.length==1){g=`<tr class="grp"><th colspan="5">${r[0]}</th></tr>`;continue}if((sf&&r[3]!=sf)||(q&&!r.join(' ').toLowerCase().includes(q)))continue;h+=g+`<tr><td><code>${r[0]}</code></td><td>${r[1]}</td><td>${r[2]}</td><td><span class="src ${r[3]}">${SN[r[3]]}</span></td><td>${r[4]}</td></tr>`;g=''}$('#vt').innerHTML=h||'<tr><td colspan="5">맞는 변수가 없습니다.</td></tr>'}
+$('#q').oninput=vt;document.querySelectorAll('.tools button').forEach(b=>b.onclick=()=>{sf=b.dataset.s;document.querySelectorAll('.tools button').forEach(x=>x.setAttribute('aria-pressed',x==b));vt()});vt();
+/* ---------- 추천 ---------- */
+$('#rec').innerHTML=[
+['카메라 안에서 YOLO와 3D 계산을 끝내기','지금은 약 1MB의 Depth를 Wi-Fi로 PC에 보냅니다.','OAK-D에는 AI 칩이 있어 카메라 안에서 YOLO를 돌리고 3D 위치까지 계산할 수 있습니다(DepthAI Spatial Detection). 결과 숫자만 보내면 되므로 지금 가장 큰 문제인 Depth 끊김이 없어집니다.','비용: 큼. 모델을 카메라용으로 변환해야 하고, YOLO26s가 변환되는지 먼저 확인해야 합니다. 안 되면 YOLO11n이 후보입니다. 당장은 Depth 해상도를 낮추는 설정부터 시도하세요.'],
+['짧은 거리용 Depth 설정 (extended disparity)','지금은 꺼져 있어 60cm를 재지 못할 수 있습니다.','켜면 잴 수 있는 최소 거리가 약 절반으로 줄어듭니다.','비용: 작음. 로봇 카메라 설정 한 줄입니다. 60cm를 유지하려면 가장 먼저 확인할 항목입니다.'],
+['이동 중에 발견하면 바로 추적','지금은 도착해서 한 바퀴 돌 때만 발견을 인정합니다.','이동 중 3프레임 연속으로 보이면 바로 추적하게 하면, 남은 이동과 회전 시간을 아낍니다.','비용: 작음. 상태 머신의 조건 하나를 바꾸면 됩니다. 기존 순서도의 규칙을 바꾸는 일이라 팀 합의가 필요합니다.'],
+['회전까지 예측하는 필터 (CTRV-EKF 또는 IMM)','지금의 등속 모델은 차가 직진한다고 봅니다.','CTRV는 회전 속도까지 추정하고, IMM은 정지·직진·회전 모델을 동시에 돌려 가장 맞는 쪽을 따릅니다. 시뮬레이션에서 도는 차의 2초 뒤 오차는 0.89m로, 직진하는 차의 0.63m보다 컸습니다. 이 차이를 줄이는 것이 목표입니다.','비용: 중간. 측정이 초당 4회면 회전을 추정하기 어려워, 1번이나 Depth 개선 뒤에 효과가 있습니다.'],
+['통계로 이상값 거르기 (마할라노비스 거리)','지금은 불확실성과 관계없이 0.7m로 자릅니다.','예측의 불확실성 P에 맞춰 기준을 바꿉니다. 자주 측정될 때는 엄격하게, 오래 못 봤을 때는 넓게 받아들입니다.','비용: 작음. 이미 계산하고 있는 P를 쓰므로 몇 줄이면 됩니다.'],
+['확률 지도로 탐색 (파티클 필터)','지금은 예상 위치 한 점으로 갑니다.','차가 있을 만한 위치 수백 개를 흩어 놓고, 카메라로 봤는데 없는 곳을 지웁니다. 벽과 갈림길을 고려해 가장 가능성 높은 곳부터 찾습니다.','비용: 큼. 웹캠이 바닥 대부분을 본다면 필요성이 낮고, 웹캠 사각지대가 넓을 때 유리합니다.'],
+['추적에도 장애물 회피 넣기 (Nav2 Dynamic Following)','지금의 추적은 앞이 막히면 멈추기만 합니다.','움직이는 목표를 계속 갱신하며 일정 거리를 두고 따라가는 Nav2의 방식입니다. 장애물을 돌아서 따라갈 수 있습니다.','비용: 중간. 가까운 거리에서는 지금의 직접 제어가 반응이 빨라, 멀 때는 Nav2, 가까울 때는 직접 제어로 나누는 것이 좋습니다.'],
+['부드러운 이동 제어 (MPPI)','지금 Nav2는 DWB를 씁니다.','MPPI는 여러 미래 경로를 한꺼번에 계산해 더 부드럽게 움직입니다.','비용: 중간. 지금 이동 자체에는 문제가 없어 우선순위가 낮습니다.'],
+['웹캠 렌즈 왜곡 보정','지금은 화면 가장자리의 휘어짐을 무시합니다.','체커보드로 렌즈 값을 구해 먼저 펴면 가장자리의 좌표가 정확해집니다.','비용: 작음. 테이프에서 오차가 0.8cm라 테이프 안쪽에서는 이득이 작습니다.']
+].map((r,i)=>`<article><div class="n">${i+1}</div><div><h3>${r[0]}</h3><p>${r[1]} ${r[2]}</p><p class="cost">${r[3]}</p></div></article>`).join('');
+/* ---------- 파일 ---------- */
+$('#ft').innerHTML=[
+['rc_car_system/logic.py','ROS 없는 계산: 픽셀 변환, 칼만 필터, 예측, 설 자리, 추적 속도','예'],
+['rc_car_system/webcam_vision_node.py','웹캠 YOLO11n 인식','예'],
+['rc_car_system/map_webcam_sync_node.py','지도 좌표 변환, 칼만 필터 두 개, 예상 위치 발행','예'],
+['rc_car_system/amr_controller_node.py','이동, 회전, 추적, 도킹 실행','예'],
+['rc_car_system/util.py','공통 설정, 가장 확실한 RC카 고르기','예'],
+['rc_car_system/auto_calibrate.py','테이프를 찾아 자동 보정','보정할 때'],
+['rc_car_system/calibrate_homography.py','손으로 클릭하는 보정','보정할 때'],
+['rc_car_system/nav_activate.py','멈춘 Nav2를 끝까지 켜기','켤 때'],
+['rc_car_system/launch/pc.launch.py, robot.launch.py','PC 쪽, 로봇 쪽 실행','예'],
+['rc_car_system/config/','params.yaml(값), nav2.yaml, 테이프 보정값','예'],
+['mission_manager/mission_fsm.py, mission_manager_node.py','임무 판단과 ROS 연결','예'],
+['amr_vision/amr_vision_node.py, vision_utils.py','로봇 YOLO26s 인식과 3D 위치 (팀원 코드)','예'],
+['amr_vision/vision_core.py','vision_utils의 이전 버전. 시험 코드만 사용','아니오'],
+['amr_vision/check_amr_confidence.py','로봇 영상의 인식 신뢰도 확인 도구','도구'],
+['webcam_pubsub/2_0_a_image_publisher.py','웹캠 영상 발행','예'],
+['webcam_pubsub/2_0_b, 2_0_c, 2_0_d','영상 보기, 문자 주고받기 예제','아니오'],
+['car_tracker/yolo_car_detector.py, car_follower.py','통합 이전의 인식·추적. 함께 켜면 속도 명령이 충돌','아니오'],
+['depth_node/','Depth 값을 화면에서 확인하는 도구','도구'],
+['image_viewer_saver/','영상 토픽을 보고 저장·녹화하는 창','도구'],
+['turtlebot4_beep/','로봇에서 소리를 내는 예제','아니오'],
+['experiment/','녹화 재생과 실로봇으로 임무 값을 정하는 실험 5개','실험할 때'],
+['*/test/','로봇 없이 돌리는 시험. 가짜 로봇으로 전체 임무와 예측 추격을 확인','시험할 때']
+].map(r=>`<tr><td><code>${r[0]}</code></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+</script></body></html>

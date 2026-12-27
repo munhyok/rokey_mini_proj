@@ -39,10 +39,25 @@ def test_undock_then_search_and_retry_limit():
     assert g.state == STOP
 
 
+def test_found_while_moving_starts_tracking():
+    f = started()
+    for _ in range(2):
+        f.on_robot(True, 1.0)
+    f.on_robot(False, 1.0)      # 끊기면 다시 셈
+    for _ in range(2):
+        f.on_robot(True, 1.0)
+    assert f.state == SEARCH
+    f.on_robot(True, 1.0)
+    assert f.state == CANCEL
+    f.on_nav_result(CANCELED, 1.1)
+    assert f.state == TRACK_AND_APPROACH
+
+
 def test_search_spin_found_cancel_track():
     f = started()
+    f.p['detect_while_moving'] = False
     for _ in range(3):
-        f.on_robot(True, 1.0)  # 이동 중 검출은 순서도대로 무시
+        f.on_robot(True, 1.0)  # 끄면 이동 중 검출은 무시
     assert f.state == SEARCH
     f.on_nav_result(SUCCEEDED, 1.0)
     for _ in range(3):
@@ -126,3 +141,27 @@ def test_webcam_stale_resets_count():
     f.tick(1.5)
     f.on_webcam(True, 1.5)
     assert f.state == WAIT_WEBCAM
+
+
+def test_lost_goes_to_prediction_and_updates():
+    f = tracking()
+    f.on_target_point(3.0, 4.0)
+    f.on_predicted_point(3.4, 4.0, 2.5)
+    f.tick(2.6)
+    assert f.state == LOST_RECOVERY and f.goal == (3.4, 4.0, 0.0)  # 마지막 위치보다 예측 우선
+    f.state_dirty = False
+    f.on_predicted_point(5.0, 4.0, 3.0)   # 2초가 안 지남 → 유지
+    f.on_predicted_point(3.6, 4.0, 5.0)   # 0.5m 미만 → 유지
+    assert not f.state_dirty and f.goal[0] == 3.4
+    f.on_predicted_point(5.0, 4.0, 5.0)   # 크게 바뀜 → 다시 지시
+    assert f.state_dirty and f.goal == (5.0, 4.0, 0.0)
+    f.tick(12.7)                          # 제한시간은 처음 놓친 때부터 (목표를 바꿔도 늘지 않음)
+    assert f.state == SEARCH and f.fail_count == 1
+
+
+def test_lost_ignores_stale_prediction():
+    f = tracking()
+    f.on_target_point(3.0, 4.0)
+    f.on_predicted_point(9.0, 9.0, 1.0)
+    f.tick(2.6)
+    assert f.goal == (3.0, 4.0, 0.0)
