@@ -42,6 +42,7 @@ class AmrVisionNode(Node):
         self.declare_parameter('sync_slop', 0.10)
         self.declare_parameter('patch_ratio', 0.40)
         self.declare_parameter('lost_reset_frames', 15)
+        self.declare_parameter('device', '')
 
         ns = str(self.get_parameter('robot_namespace').value).strip().rstrip('/')
         if ns and not ns.startswith('/'):
@@ -66,8 +67,11 @@ class AmrVisionNode(Node):
             self.detector = detector
         else:
             model_path = str(self.get_parameter('model_path').value)
-            self.get_logger().info(f'Loading AMR OAK-D YOLO model: {model_path}')
-            self.detector = UltralyticsDetector(model_path=model_path)
+            device = str(self.get_parameter('device').value).strip() or None
+            self.get_logger().info(
+                f'Loading AMR OAK-D YOLO model: {model_path} (device={device or "auto"})'
+            )
+            self.detector = UltralyticsDetector(model_path=model_path, device=device)
 
         self.bridge = CvBridge()
         self.K: Optional[np.ndarray] = None
