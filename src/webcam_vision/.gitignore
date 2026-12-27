@@ -1,0 +1,15 @@
+# 화면 캡처와 사진 (웹캠 화면에 개인 정보가 찍힐 수 있어서 올리지 않는다)
+*.png
+*.jpg
+*.jpeg
+*.bmp
+
+# 학습 데이터와 학습 중간 결과
+training/dataset/
+training/datasets_*/
+training/autolabel_work/
+training/pose_view/
+training/*.pt
+
+# 보정 파일의 옛 백업
+calibration/*backup*
