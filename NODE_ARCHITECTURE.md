@@ -4,23 +4,56 @@
 
 ---
 
-## 1. 전체 시스템 구조
+## 1. 전체 시스템 구조 (TurtleBot4 · PC1 · PC2 분산 구성)
 
 ```mermaid
 flowchart LR
-    WC["webcam_detector.py (고정 웹캠 YOLO)"] -->|"/webcam/car_detected, /rc_car/webcam_point"| MM["mission_manager_node (FSM · 회피 · 경로 복구)"]
+    subgraph TB4["TurtleBot4 (robot4)"]
+        OAKD["OAK-D Camera (RGB + Depth + CameraInfo)"]
+        LIDAR["RPLIDAR (/robot4/scan)"]
+        CREATE3["Create3 Base (dock_status, hazard_detection, cmd_vel)"]
+    end
 
-    OAK["TurtleBot4 OAK-D (RGB + Depth + CameraInfo)"] --> YOLO["yolo_car_detector (온보드 YOLO + Depth)"]
+    subgraph PC1["PC1 (Localization · Nav2 · RViz)"]
+        LOC["Localization (AMCL + map_server)"]
+        NAV2["Nav2 (navigate_to_pose / navigate_through_poses)"]
+        RVIZ["RViz2 (시각화 · 2D Pose Estimate)"]
+    end
+
+    subgraph PC2["PC2 (프로젝트 미션 · 비전 노드)"]
+        WC["webcam_detector.py (고정 웹캠 + ROI)"]
+        YOLO["yolo_car_detector (온보드 YOLO + Depth)"]
+        MM["mission_manager_node (FSM · 회피 · 궤적 복구)"]
+        CTRL["amr_controller_node (액션 서버 + 20Hz 추적)"]
+    end
+
+    LIDAR -->|"/robot4/scan"| LOC
+    LIDAR -->|"/robot4/scan"| NAV2
+    LIDAR -->|"/robot4/scan (전방 벽 정지)"| CTRL
+    OAKD -->|"/robot4/oakd/rgb/image_raw/compressed, stereo/image_raw"| YOLO
+    CREATE3 -->|"/robot4/dock_status, hazard_detection"| MM
+
+    LOC -->|"/robot4/amcl_pose, /robot4/map"| MM
+    LOC -->|"/tf (map -> odom)"| NAV2
+    LOC -.-> RVIZ
+    NAV2 -.-> RVIZ
+    MM -->|"/mission/state, /mission/execute"| CTRL
+    CTRL -->|"/robot4/navigate_to_pose, navigate_through_poses"| NAV2
+    NAV2 -->|"/robot4/cmd_vel (Nav2 이동)"| CREATE3
+
+    WC -->|"/webcam/car_detected, /rc_car/webcam_point"| MM
     YOLO -->|"/rc_car/detection, /rc_car/dummy_detection"| MM
-    YOLO -->|"/rc_car/detection, /rc_car/dummy_detection"| CTRL["amr_controller_node (Nav2 액션 + cmd_vel 제어)"]
-    YOLO -->|"/dummy/obstacles_amr (PointCloud2, 선택)"| NAV["Nav2 / AMCL / Create3"]
-
-    NAV -->|"/robot4/amcl_pose, dock_status, hazard_detection, map"| MM
-    NAV -->|"/robot4/scan, /tf"| CTRL
-
-    MM -->|"/mission/state (BEST_EFFORT), /mission/execute"| CTRL
-    CTRL -->|"/robot4/navigate_to_pose, navigate_through_poses, undock, dock, cmd_vel"| NAV
+    YOLO -->|"/rc_car/detection, /rc_car/dummy_detection"| CTRL
+    YOLO -.->|"/dummy/obstacles_amr (선택)"| NAV2
+    CTRL -->|"/robot4/cmd_vel (직접 추적 · avoid_dummy · spin)"| CREATE3
+    CTRL -->|"/robot4/undock, /robot4/dock"| CREATE3
 ```
+
+| 장비 | 실행 노드 | 담당 역할 |
+| :--- | :--- | :--- |
+| **TurtleBot4** | `oakd`, `rplidar`, `create3` | 센서 데이터(`RGB`, `Depth`, `LaserScan`, `hazard_detection`, `dock_status`) 발행 및 `cmd_vel`/도킹 구동 |
+| **PC1** | `localization`, `nav2`, `rviz2` | 지도(`map`) 기반 위치 추정(`amcl_pose`, `TF`), 전역/지역 경로 계획(`Nav2`), 관제 모니터링(`RViz2`) |
+| **PC2** | `webcam_detector.py`, `yolo_car_detector`, `mission_manager_node`, `amr_controller_node` | 웹캠/온보드 비전 탐지, 미션 FSM, 회피 및 실시간 RC카 추적 제어 |
 
 ---
 
@@ -102,6 +135,7 @@ stateDiagram-v2
 ### ① `webcam_detector.py`
 - **모델**: `src/rokey_mini_proj-feature-webcam/models/webcam_yolo26n.pt` (`{0: 'car', 1: 'dummy'}`)
 - **발행**: `/webcam/car_detected` (`Bool`, 5Hz, `on_frames=5` / `off_frames=15`), `/rc_car/webcam_point` (`PointStamped`, `map` 좌표), `/webcam/image/compressed`
+- **ROI & 시작 제어**: `STANDBY` 대기 모드로 시작하며 창에서 `r`(사각형) / `p`(다각형) 키로 `calibration/roi.json` 지정, `o` 키(또는 `-p use_roi:=false`)로 ROI ON/OFF 토글, `s` 또는 `Space` 키로 탐지 시작(`ARMED`)
 - **필터링**: `calibration/homography.json`으로 픽셀 → `map` 좌표 변환 후 `maps/map.yaml` 기준 빈 바닥(`map_margin=0.15m`) 외 좌표는 제외
 
 ### ② `yolo_car_detector`

@@ -57,6 +57,7 @@ HERE = Path(__file__).resolve().parent   # <저장소>/webcam
 REPO = HERE.parent                        # <저장소>
 DEFAULT_MODEL = str(REPO / "models" / "webcam_yolo26n.pt")
 DEFAULT_CALIB = str(HERE / "calibration" / "homography.json")
+DEFAULT_ROI = str(HERE / "calibration" / "roi.json")
 DEFAULT_MAP = str(REPO / "maps" / "map.yaml")
 
 
@@ -111,6 +112,34 @@ def load_calibration(path):
     return H, size
 
 
+def load_roi(path):
+    """ROI JSON에서 (points, image_size)를 읽는다. 없거나 비어 있으면 (None, None)."""
+    p = Path(path)
+    if not p.is_file():
+        return None, None
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+        pts = data.get("points") or []
+        size = data.get("image_size")
+        if len(pts) < 3:
+            return None, None
+        return [(float(pt[0]), float(pt[1])) for pt in pts], size
+    except (ValueError, KeyError, TypeError, IndexError):
+        return None, None
+
+
+def save_roi(path, points, frame_shape):
+    """ROI 다각형 꼭짓점을 JSON으로 저장한다."""
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    h, w = frame_shape[:2]
+    data = {
+        "image_size": [int(w), int(h)],
+        "points": [[round(float(x), 1), round(float(y), 1)] for x, y in (points or [])],
+    }
+    p.write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
 def pixel_to_map(H, u, v):
     """픽셀 (u, v)를 지도 (x, y)로. 계산할 수 없는 자리면 None."""
     x, y, w = H @ np.array([u, v, 1.0])
@@ -157,7 +186,7 @@ class Debounce:
 
 class WebcamDetector(Node):
     def __init__(self):
-        super().__init__("webcam_detector")
+        super().__init__("webcam_detector", enable_rosout=False)
         p = self.declare_parameter
         self.model_path = p("model", DEFAULT_MODEL).value
         self.camera = p("camera", 2).value
@@ -172,6 +201,9 @@ class WebcamDetector(Node):
         self.show = p("show", True).value               # PC 화면에 창 띄우기
         self.debounce = Debounce(p("on_frames", 5).value, p("off_frames", 15).value)
         self.calib_path = p("calibration", DEFAULT_CALIB).value
+        self.roi_path = p("roi_path", DEFAULT_ROI).value
+        self.roi_enabled = bool(p("use_roi", True).value)
+        self.armed = bool(p("start_armed", not self.show).value)
         # 상자의 어느 높이를 차 위치로 볼지. 1.0은 아랫변(바닥), 0.5는 상자 가운데
         self.box_anchor = min(max(float(p("box_anchor", 1.0).value), 0.0), 1.0)
 
@@ -202,6 +234,17 @@ class WebcamDetector(Node):
         else:
             self.get_logger().info(f"지도 보정을 읽었어요: {self.calib_path}")
         self.size_warned = False
+        self.roi_points, self.roi_size = load_roi(self.roi_path)
+        if self.roi_points:
+            status_txt = "ON" if self.roi_enabled else "OFF"
+            self.get_logger().info(
+                f"ROI를 읽었어요 ({len(self.roi_points)}개 꼭짓점, {status_txt}): {self.roi_path}")
+        else:
+            self.get_logger().info(
+                "ROI 미설정 (전체 화면 감지). 창에서 r(사각형) / p(다각형) / o(ROI 온오프) 키 사용 가능")
+        if not self.armed:
+            self.get_logger().info(
+                "대기 모드(STANDBY)로 시작합니다. ROI 확인/지정 후 [s] 또는 [Space] 키로 탐지를 시작하세요.")
 
         self.model = YOLO(self.model_path)
         names = [str(n).lower() for n in self.model.names.values()]
@@ -253,21 +296,92 @@ class WebcamDetector(Node):
         msg.data = jpg.tobytes()
         self.pub_image.publish(msg)
 
+    # ---------- ROI ----------
+    def _scaled_roi_polygon(self, frame_shape):
+        """현재 프레임 크기에 맞게 스케일된 ROI 다각형(int32 ndarray) 반환. 비활성/미설정 시 None."""
+        if not self.roi_enabled or not self.roi_points or len(self.roi_points) < 3:
+            return None
+        fh, fw = frame_shape[:2]
+        if self.roi_size and len(self.roi_size) == 2 and self.roi_size[0] > 0 and self.roi_size[1] > 0:
+            sx = fw / float(self.roi_size[0])
+            sy = fh / float(self.roi_size[1])
+        else:
+            sx, sy = 1.0, 1.0
+        pts = np.array([[int(round(x * sx)), int(round(y * sy))] for x, y in self.roi_points],
+                       dtype=np.int32)
+        return pts
+
+    def _in_roi(self, u, v, frame_shape):
+        poly = self._scaled_roi_polygon(frame_shape)
+        if poly is None:
+            return True
+        return cv2.pointPolygonTest(poly, (float(u), float(v)), False) >= 0
+
+    def _select_polygon_roi(self, frame):
+        """마우스 클릭으로 다각형 ROI 꼭짓점 지정 (Enter/Space 확정, 우클릭 취소, Esc 중단)."""
+        pts = []
+        win = "Select Polygon ROI (Click: add | Right-click: undo | Enter: save | Esc: cancel)"
+
+        def on_mouse(event, x, y, _flags, _param):
+            if event == cv2.EVENT_LBUTTONDOWN:
+                pts.append((float(x), float(y)))
+            elif event == cv2.EVENT_RBUTTONDOWN and pts:
+                pts.pop()
+
+        cv2.namedWindow(win)
+        cv2.setMouseCallback(win, on_mouse)
+        confirmed = False
+        while True:
+            canvas = frame.copy()
+            if pts:
+                arr = np.array([[int(x), int(y)] for x, y in pts], dtype=np.int32)
+                cv2.polylines(canvas, [arr], len(pts) >= 3, (0, 255, 255), 2)
+                for i, (px, py) in enumerate(pts):
+                    cv2.circle(canvas, (int(px), int(py)), 5, (0, 255, 0), -1)
+                    cv2.putText(canvas, str(i + 1), (int(px) + 6, int(py) - 6),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
+            cv2.putText(
+                canvas,
+                f"Points: {len(pts)} | Left-click: add, Right-click: undo, Enter: save, Esc: cancel",
+                (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 255, 255), 2,
+            )
+            cv2.imshow(win, canvas)
+            key = cv2.waitKey(30) & 0xFF
+            if key in (13, 32):  # Enter or Space
+                if len(pts) >= 3:
+                    confirmed = True
+                    break
+            elif key == 27:  # Esc
+                break
+            elif key in (8, ord("z")) and pts:  # Backspace or z
+                pts.pop()
+        cv2.destroyWindow(win)
+        if confirmed:
+            self.roi_points = pts
+            self.roi_size = [int(frame.shape[1]), int(frame.shape[0])]
+            self.roi_enabled = True
+            save_roi(self.roi_path, self.roi_points, frame.shape)
+            self.get_logger().info(f"다각형 ROI 저장 완료 ({len(pts)}점): {self.roi_path}")
+
     # ---------- 지도 좌표 ----------
-    def best_car_pixel(self, result):
-        """가장 확실한 차 상자의 기준점 픽셀 (u, v). 차가 없으면 None."""
+    def best_car_pixel(self, result, frame_shape):
+        """ROI 안에서 가장 확실한 차 상자의 기준점 픽셀 (u, v). 차가 없으면 None."""
         boxes = result.boxes
         best = None
         for cls, conf, xyxy in zip(
                 boxes.cls.tolist(), boxes.conf.tolist(), boxes.xyxy.tolist()):
             if str(self.model.names[int(cls)]).lower() != self.class_name:
                 continue
+            x1, y1, x2, y2 = xyxy
+            u = (x1 + x2) / 2.0
+            v = y1 + (y2 - y1) * self.box_anchor
+            if not self._in_roi(u, v, frame_shape):
+                continue
             if best is None or conf > best[0]:
-                best = (conf, xyxy)
+                best = (conf, (u, v))
         if best is None:
             return None
-        x1, y1, x2, y2 = best[1]
-        return (x1 + x2) / 2.0, y1 + (y2 - y1) * self.box_anchor
+        return best[1]
 
     def car_map_point(self, pixel, frame_shape):
         """차의 픽셀을 지도 좌표로. 보정이 없거나 계산이 안 되면 None."""
@@ -309,24 +423,31 @@ class WebcamDetector(Node):
             self.open_camera()
             return True
 
-        kwargs = {"conf": self.conf, "verbose": False}
-        if self.imgsz > 0:
-            kwargs["imgsz"] = self.imgsz
-        result = self.model(frame, **kwargs)[0]
-        pixel = self.best_car_pixel(result)
-        seen = pixel is not None
+        if self.armed:
+            kwargs = {"conf": self.conf, "verbose": False}
+            if self.imgsz > 0:
+                kwargs["imgsz"] = self.imgsz
+            result = self.model(frame, **kwargs)[0]
+            pixel = self.best_car_pixel(result, frame.shape)
+            seen = pixel is not None
+            changed = self.debounce.update(seen)
+            xy = self.car_map_point(pixel, frame.shape)
+            rejected = (xy is not None and self.floor is not None
+                        and not self.floor.allows(*xy))
+            if xy is not None and self.debounce.state:
+                if not rejected:
+                    self.publish_point(xy)
+                elif time.monotonic() - self.last_reject_log > 2.0:
+                    self.last_reject_log = time.monotonic()
+                    self.get_logger().warn(
+                        f"좌표 ({xy[0]:.2f}, {xy[1]:.2f})가 지도의 바닥 밖이라 버렸어요")
+        else:
+            result = None
+            pixel = None
+            xy = None
+            rejected = False
+            changed = self.debounce.reset()
 
-        changed = self.debounce.update(seen)
-        xy = self.car_map_point(pixel, frame.shape)
-        rejected = (xy is not None and self.floor is not None
-                    and not self.floor.allows(*xy))
-        if xy is not None and self.debounce.state:
-            if not rejected:
-                self.publish_point(xy)
-            elif time.monotonic() - self.last_reject_log > 2.0:
-                self.last_reject_log = time.monotonic()
-                self.get_logger().warn(
-                    f"좌표 ({xy[0]:.2f}, {xy[1]:.2f})가 지도의 바닥 밖이라 버렸어요")
         now = time.monotonic()
         dt = now - self.last_frame
         self.last_frame = now
@@ -346,12 +467,43 @@ class WebcamDetector(Node):
         want_view = self.show or (self.publish_image and due)
         if want_view:
             d = self.debounce
-            view = result.plot()
-            text = f"FPS {self.fps:.0f}  Car {min(d.hits, d.on_frames)}/{d.on_frames}"
-            if d.state:
-                text += "  DETECTED"
-            cv2.putText(view, text, (10, 35), cv2.FONT_HERSHEY_SIMPLEX, 1,
-                        (0, 0, 255), 2)
+            view = result.plot() if result is not None else frame.copy()
+            poly = self._scaled_roi_polygon(view.shape)
+            if poly is not None:
+                overlay = view.copy()
+                mask = np.zeros(view.shape[:2], dtype=np.uint8)
+                cv2.fillPoly(mask, [poly], 255)
+                overlay[mask == 0] = (overlay[mask == 0] * 0.45).astype(np.uint8)
+                view = overlay
+                cv2.polylines(view, [poly], True, (0, 255, 255), 2)
+            has_roi_pts = bool(self.roi_points and len(self.roi_points) >= 3)
+            roi_tag = "[ROI ON]" if poly is not None else ("[ROI OFF]" if has_roi_pts else "[NO ROI]")
+            if self.armed:
+                text = f"FPS {self.fps:.0f}  Car {min(d.hits, d.on_frames)}/{d.on_frames}"
+                if d.state:
+                    text += "  DETECTED"
+                text += f"  {roi_tag}"
+                cv2.putText(view, text, (10, 35), cv2.FONT_HERSHEY_SIMPLEX, 1,
+                            (0, 0, 255), 2)
+            else:
+                cv2.putText(
+                    view,
+                    f"STANDBY {roi_tag} - Press [s] or [Space] to START",
+                    (10, 35),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.85,
+                    (0, 255, 255),
+                    2,
+                )
+            cv2.putText(
+                view,
+                "Keys: [s/Space]Start [o]ROI On/Off [r]Rect [p]Poly [c]Clear [q]Quit",
+                (10, view.shape[0] - 12),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.55,
+                (220, 220, 220),
+                1,
+            )
             if pixel is not None:
                 c = (int(pixel[0]), int(pixel[1]))
                 cv2.circle(view, c, 6, (0, 255, 0), -1)
@@ -367,8 +519,47 @@ class WebcamDetector(Node):
                 self.publish_view(view)
             if self.show:
                 cv2.imshow("webcam_detector", view)
-                if cv2.waitKey(1) & 0xFF == ord("q"):
+                key = cv2.waitKey(1) & 0xFF
+                if key == ord("q"):
                     return False
+                elif key in (ord("s"), 32):  # s or Space
+                    self.armed = not self.armed
+                    if not self.armed:
+                        self.debounce.reset()
+                        self.publish_state()
+                    self.get_logger().info(
+                        "탐지 시작 (ARMED)" if self.armed else "탐지 일시정지 (STANDBY)"
+                    )
+                elif key == ord("o"):
+                    if self.roi_points and len(self.roi_points) >= 3:
+                        self.roi_enabled = not self.roi_enabled
+                        self.get_logger().info(
+                            "ROI 활성화 (ON)" if self.roi_enabled else "ROI 비활성화 (OFF - 전체 화면 감지)"
+                        )
+                    else:
+                        self.get_logger().warn("저장된 ROI가 없습니다. [r] 또는 [p]로 먼저 지정하세요.")
+                elif key == ord("r"):
+                    x, y, rw, rh = cv2.selectROI(
+                        "webcam_detector", frame, showCrosshair=True, fromCenter=False
+                    )
+                    if rw > 5 and rh > 5:
+                        self.roi_points = [
+                            (float(x), float(y)),
+                            (float(x + rw), float(y)),
+                            (float(x + rw), float(y + rh)),
+                            (float(x), float(y + rh)),
+                        ]
+                        self.roi_size = [int(frame.shape[1]), int(frame.shape[0])]
+                        self.roi_enabled = True
+                        save_roi(self.roi_path, self.roi_points, frame.shape)
+                        self.get_logger().info(f"사각형 ROI 저장 완료: {self.roi_path}")
+                elif key == ord("p"):
+                    self._select_polygon_roi(frame)
+                elif key == ord("c"):
+                    self.roi_points = None
+                    self.roi_size = None
+                    save_roi(self.roi_path, [], frame.shape)
+                    self.get_logger().info("ROI 해제됨 (전체 화면 감지)")
         if due:
             self.last_pub = now
         return True

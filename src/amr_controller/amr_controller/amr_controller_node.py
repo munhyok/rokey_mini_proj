@@ -150,10 +150,10 @@ class AmrControllerNode(Node):
             TargetState, '/rc_car/target_state', self._target_cb, 10, callback_group=self.cb_group
         )
         self.det_sub = self.create_subscription(
-            CarDetection, '/rc_car/detection', self._det_cb, 10, callback_group=self.cb_group
+            CarDetection, '/rc_car/detection', self._det_cb, state_qos, callback_group=self.cb_group
         )
         self.dummy_sub = self.create_subscription(
-            CarDetection, '/rc_car/dummy_detection', self._dummy_cb, 10, callback_group=self.cb_group
+            CarDetection, '/rc_car/dummy_detection', self._dummy_cb, state_qos, callback_group=self.cb_group
         )
         scan_qos = QoSProfile(
             reliability=ReliabilityPolicy.BEST_EFFORT,
@@ -498,6 +498,7 @@ class AmrControllerNode(Node):
         result_future = sub_handle.get_result_async()
         feedback = ExecuteMission.Feedback()
         feedback.current_state = name
+        last_fb_time = 0.0
 
         while rclpy.ok() and not result_future.done():
             if parent_handle.is_cancel_requested:
@@ -512,7 +513,10 @@ class AmrControllerNode(Node):
                 res.status = 'canceled'
                 res.message = f'{name} canceled'
                 return res
-            parent_handle.publish_feedback(feedback)
+            now_fb = time.monotonic()
+            if (now_fb - last_fb_time) >= 0.2:
+                last_fb_time = now_fb
+                parent_handle.publish_feedback(feedback)
             time.sleep(0.02)
 
         with self.goal_lock:

@@ -1,0 +1,191 @@
+<mxfile host="app.diagrams.net" modified="2026-12-28T10:13:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="rc-car-amr-arch" name="System Architecture (TB4 - PC1 - PC2)">
+    <mxGraphModel dx="1450" dy="860" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1420" pageHeight="820" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Title -->
+        <mxCell id="title" value="RC카 추적 AMR 시스템 설계도 (TurtleBot4 · PC1 · PC2 분산 구성)" style="text;html=1;align=center;verticalAlign=middle;resizable=0;points=[];autosize=1;strokeColor=none;fillColor=none;fontSize=18;fontStyle=1;fontColor=#1a1a1a;" vertex="1" parent="1">
+          <mxGeometry x="410" y="15" width="600" height="35" as="geometry"/>
+        </mxCell>
+
+        <!-- Group 1: TurtleBot4 -->
+        <mxCell id="grp_tb4" value="TurtleBot4 (robot4)" style="swimlane;whiteSpace=wrap;html=1;rounded=1;arcSize=8;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=14;fontStyle=1;startSize=34;" vertex="1" parent="1">
+          <mxGeometry x="30" y="65" width="300" height="715" as="geometry"/>
+        </mxCell>
+        <mxCell id="tb4_oakd" value="&lt;b&gt;OAK-D Camera&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;RGB (compressed)&lt;br&gt;Stereo Depth (image_raw)&lt;br&gt;CameraInfo&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;" vertex="1" parent="grp_tb4">
+          <mxGeometry x="25" y="70" width="250" height="100" as="geometry"/>
+        </mxCell>
+        <mxCell id="tb4_lidar" value="&lt;b&gt;RPLIDAR&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;/robot4/scan (LaserScan)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;" vertex="1" parent="grp_tb4">
+          <mxGeometry x="25" y="245" width="250" height="80" as="geometry"/>
+        </mxCell>
+        <mxCell id="tb4_create3" value="&lt;b&gt;Create3 Base&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;dock_status / hazard_detection (BUMP)&lt;br&gt;cmd_vel 구동 · undock / dock 액션&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#82b366;fontSize=12;" vertex="1" parent="grp_tb4">
+          <mxGeometry x="25" y="425" width="250" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="tb4_note" value="&lt;font style=&quot;font-size:11px;color:#4d4d4d&quot;&gt;네트워크: Discovery Server&lt;br&gt;동일 ROS_DOMAIN_ID 공유&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#b3b3b3;dashed=1;" vertex="1" parent="grp_tb4">
+          <mxGeometry x="25" y="610" width="250" height="65" as="geometry"/>
+        </mxCell>
+
+        <!-- Group 2: PC1 -->
+        <mxCell id="grp_pc1" value="PC1 (Localization · Nav2 · RViz2)" style="swimlane;whiteSpace=wrap;html=1;rounded=1;arcSize=8;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;fontStyle=1;startSize=34;" vertex="1" parent="1">
+          <mxGeometry x="450" y="65" width="930" height="225" as="geometry"/>
+        </mxCell>
+        <mxCell id="pc1_loc" value="&lt;b&gt;Localization&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;AMCL + map_server&lt;br&gt;/robot4/amcl_pose, /robot4/map, /tf&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="grp_pc1">
+          <mxGeometry x="30" y="65" width="250" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="pc1_nav2" value="&lt;b&gt;Nav2 Stack&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;navigate_to_pose&lt;br&gt;navigate_through_poses&lt;br&gt;Global / Local Costmap&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="grp_pc1">
+          <mxGeometry x="350" y="65" width="260" height="110" as="geometry"/>
+        </mxCell>
+        <mxCell id="pc1_rviz" value="&lt;b&gt;RViz2&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;실시간 위치·경로·스캔 모니터링&lt;br&gt;2D Pose Estimate 초기 위치 지정&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#6c8ebf;fontSize=12;" vertex="1" parent="grp_pc1">
+          <mxGeometry x="680" y="65" width="220" height="110" as="geometry"/>
+        </mxCell>
+
+        <!-- Group 3: PC2 -->
+        <mxCell id="grp_pc2" value="PC2 (프로젝트 미션 · 비전 노드)" style="swimlane;whiteSpace=wrap;html=1;rounded=1;arcSize=8;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=14;fontStyle=1;startSize=34;" vertex="1" parent="1">
+          <mxGeometry x="450" y="345" width="930" height="435" as="geometry"/>
+        </mxCell>
+        <mxCell id="pc2_webcam" value="&lt;b&gt;webcam_detector.py&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;고정 웹캠 (webcam_yolo26n.pt)&lt;br&gt;ROI ON/OFF · STANDBY 시작 제어&lt;br&gt;호모그래피 map 좌표 변환&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="grp_pc2">
+          <mxGeometry x="30" y="60" width="250" height="120" as="geometry"/>
+        </mxCell>
+        <mxCell id="pc2_yolo" value="&lt;b&gt;yolo_car_detector&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;온보드 YOLO (best.pt, imgsz=640)&lt;br&gt;cuDNN 가속 + 5x5 Depth 추출&lt;br&gt;rc_car (0.40) / dummy (0.20)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="grp_pc2">
+          <mxGeometry x="30" y="250" width="250" height="130" as="geometry"/>
+        </mxCell>
+        <mxCell id="pc2_mm" value="&lt;b&gt;mission_manager_node&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;미션 FSM · 즉시 추적 전환&lt;br&gt;더미(Depth/높이/하단) &amp; 범퍼 회피&lt;br&gt;RC카 궤적(Breadcrumb) 복구&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="grp_pc2">
+          <mxGeometry x="350" y="60" width="260" height="125" as="geometry"/>
+        </mxCell>
+        <mxCell id="pc2_ctrl" value="&lt;b&gt;amr_controller_node&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;ExecuteMission 액션 서버&lt;br&gt;45° 스텝 스캔 · avoid_dummy&lt;br&gt;20Hz 추적(1.0m 유지) · 3단계 ㄷ자 회피&lt;br&gt;전방 라이다 벽 충돌 정지&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d6b656;fontSize=12;" vertex="1" parent="grp_pc2">
+          <mxGeometry x="350" y="245" width="260" height="140" as="geometry"/>
+        </mxCell>
+        <mxCell id="pc2_viewer" value="&lt;b&gt;image_viewer_saver&lt;/b&gt; (선택)&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;디버그 영상 확인 &amp; 저장 GUI&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;dashed=1;fontSize=12;" vertex="1" parent="grp_pc2">
+          <mxGeometry x="680" y="265" width="220" height="90" as="geometry"/>
+        </mxCell>
+
+        <!-- Edges: Robot <-> PC1 -->
+        <mxCell id="e_lidar_loc" value="/robot4/scan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2d7600;fontSize=10;" edge="1" parent="1" source="tb4_lidar" target="pc1_loc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="370" y="350"/>
+              <mxPoint x="370" y="165"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_lidar_nav" value="/robot4/scan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2d7600;fontSize=10;" edge="1" parent="1" source="tb4_lidar" target="pc1_nav2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="370" y="350"/>
+              <mxPoint x="370" y="310"/>
+              <mxPoint x="930" y="310"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_loc_nav" value="/tf (map-&gt;odom)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6c8ebf;fontSize=10;" edge="1" parent="1" source="pc1_loc" target="pc1_nav2">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_loc_rviz" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;strokeColor=#6c8ebf;" edge="1" parent="1" source="pc1_loc" target="pc1_rviz">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="605" y="105"/>
+              <mxPoint x="1240" y="105"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_nav_rviz" value="시각화" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;strokeColor=#6c8ebf;fontSize=10;" edge="1" parent="1" source="pc1_nav2" target="pc1_rviz">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+
+        <!-- Edges: Robot <-> PC2 -->
+        <mxCell id="e_oak_yolo" value="RGB(compressed) / Depth / Info" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2d7600;fontSize=10;" edge="1" parent="1" source="tb4_oakd" target="pc2_yolo">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="395" y="185"/>
+              <mxPoint x="395" y="660"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_lidar_ctrl" value="/robot4/scan (벽 정지)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2d7600;fontSize=10;" edge="1" parent="1" source="tb4_lidar" target="pc2_ctrl">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="350" y="350"/>
+              <mxPoint x="350" y="750"/>
+              <mxPoint x="930" y="750"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_c3_mm" value="dock_status / hazard_detection" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#2d7600;fontSize=10;" edge="1" parent="1" source="tb4_create3" target="pc2_mm">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="420" y="545"/>
+              <mxPoint x="420" y="560"/>
+              <mxPoint x="930" y="560"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Edges: PC1 <-> PC2 -->
+        <mxCell id="e_loc_mm" value="amcl_pose, map" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6c8ebf;fontSize=10;" edge="1" parent="1" source="pc1_loc" target="pc2_mm">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="605" y="325"/>
+              <mxPoint x="930" y="325"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_ctrl_nav" value="navigate_to_pose / through" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#b85450;fontSize=10;" edge="1" parent="1" source="pc2_ctrl" target="pc1_nav2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1100" y="655"/>
+              <mxPoint x="1100" y="315"/>
+              <mxPoint x="990" y="315"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_nav_c3" value="/robot4/cmd_vel (Nav2)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#6c8ebf;fontSize=10;" edge="1" parent="1" source="pc1_nav2" target="tb4_create3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="930" y="300"/>
+              <mxPoint x="370" y="300"/>
+              <mxPoint x="370" y="530"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Edges: PC2 Internal & Output -->
+        <mxCell id="e_wc_mm" value="/webcam/car_detected, webcam_point" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#d6b656;fontSize=10;" edge="1" parent="1" source="pc2_webcam" target="pc2_mm">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_yolo_mm" value="/rc_car/detection, dummy_detection" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#d6b656;fontSize=10;" edge="1" parent="1" source="pc2_yolo" target="pc2_mm">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="760" y="635"/>
+              <mxPoint x="760" y="485"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_yolo_ctrl" value="/rc_car/detection, dummy_detection" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#d6b656;fontSize=10;" edge="1" parent="1" source="pc2_yolo" target="pc2_ctrl">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_yolo_view" value="debug_image" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;strokeColor=#999999;fontSize=10;" edge="1" parent="1" source="pc2_yolo" target="pc2_viewer">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="605" y="750"/>
+              <mxPoint x="1240" y="750"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_mm_ctrl" value="/mission/state, /mission/execute" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#d79b00;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="pc2_mm" target="pc2_ctrl">
+          <mxGeometry relative="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_ctrl_c3" value="cmd_vel (직접 추적·회피·스핀), undock/dock" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#b85450;strokeWidth=2;fontSize=10;" edge="1" parent="1" source="pc2_ctrl" target="tb4_create3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="930" y="765"/>
+              <mxPoint x="180" y="765"/>
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

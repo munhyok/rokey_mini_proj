@@ -224,13 +224,13 @@ class YoloCarDetector(Node):
         self.info_sub = self.create_subscription(
             CameraInfo, camera_info_topic, self.camera_info_callback, qos
         )
-        self.target_pub = self.create_publisher(PointStamped, '/car_tracker/target', 10)
-        self.detection_pub = self.create_publisher(CarDetection, '/rc_car/detection', 10)
-        self.dummy_pub = self.create_publisher(CarDetection, '/rc_car/dummy_detection', 10)
+        self.target_pub = self.create_publisher(PointStamped, '/car_tracker/target', qos)
+        self.detection_pub = self.create_publisher(CarDetection, '/rc_car/detection', qos)
+        self.dummy_pub = self.create_publisher(CarDetection, '/rc_car/dummy_detection', qos)
         self.dummy_cloud_pub = self.create_publisher(PointCloud2, '/dummy/obstacles_amr', 1)
-        self.debug_pub = self.create_publisher(Image, '/car_tracker/debug_image', 10)
+        self.debug_pub = self.create_publisher(Image, '/car_tracker/debug_image', qos)
         self.debug_compressed_pub = self.create_publisher(
-            CompressedImage, '/car_tracker/debug_image/compressed', 10
+            CompressedImage, '/car_tracker/debug_image/compressed', qos
         )
 
         self.get_logger().info(

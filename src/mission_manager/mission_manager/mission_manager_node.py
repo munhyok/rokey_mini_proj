@@ -186,14 +186,19 @@ class MissionManagerNode(Node):
             10,
             callback_group=self.cb_group,
         )
+        sensor_qos = QoSProfile(
+            reliability=ReliabilityPolicy.BEST_EFFORT,
+            history=HistoryPolicy.KEEP_LAST,
+            depth=1,
+        )
         self.create_subscription(
-            CarDetection, '/rc_car/detection', self._robot_det_cb, 10, callback_group=self.cb_group
+            CarDetection, '/rc_car/detection', self._robot_det_cb, sensor_qos, callback_group=self.cb_group
         )
         self.create_subscription(
             CarDetection,
             '/rc_car/dummy_detection',
             self._robot_dummy_cb,
-            10,
+            sensor_qos,
             callback_group=self.cb_group,
         )
         self.create_subscription(
