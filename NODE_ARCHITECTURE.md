@@ -8,18 +8,18 @@
 
 ```mermaid
 flowchart LR
-    WC["webcam_detector.py<br/>(고정 웹캠 YOLO)"] -->|/webcam/car_detected<br/>/rc_car/webcam_point| MM["mission_manager_node<br/>(FSM · 회피 · 경로 복구)"]
+    WC["webcam_detector.py (고정 웹캠 YOLO)"] -->|"/webcam/car_detected, /rc_car/webcam_point"| MM["mission_manager_node (FSM · 회피 · 경로 복구)"]
 
-    OAK["TurtleBot4 OAK-D<br/>(RGB + Depth + CameraInfo)"] --> YOLO["yolo_car_detector<br/>(온보드 YOLO + Depth)"]
-    YOLO -->|/rc_car/detection<br/>/rc_car/dummy_detection| MM
-    YOLO -->|/rc_car/detection<br/>/rc_car/dummy_detection| CTRL["amr_controller_node<br/>(Nav2 액션 + cmd_vel 제어)"]
-    YOLO -->|/dummy/obstacles_amr<br/>(PointCloud2, 선택)| NAV["Nav2 / AMCL / Create3"]
+    OAK["TurtleBot4 OAK-D (RGB + Depth + CameraInfo)"] --> YOLO["yolo_car_detector (온보드 YOLO + Depth)"]
+    YOLO -->|"/rc_car/detection, /rc_car/dummy_detection"| MM
+    YOLO -->|"/rc_car/detection, /rc_car/dummy_detection"| CTRL["amr_controller_node (Nav2 액션 + cmd_vel 제어)"]
+    YOLO -->|"/dummy/obstacles_amr (PointCloud2, 선택)"| NAV["Nav2 / AMCL / Create3"]
 
-    NAV -->|/robot4/amcl_pose<br/>/robot4/dock_status<br/>/robot4/hazard_detection<br/>/robot4/map| MM
-    NAV -->|/robot4/scan<br/>/tf| CTRL
+    NAV -->|"/robot4/amcl_pose, dock_status, hazard_detection, map"| MM
+    NAV -->|"/robot4/scan, /tf"| CTRL
 
-    MM -->|/mission/state (BEST_EFFORT)<br/>/mission/execute (Action)| CTRL
-    CTRL -->|/robot4/navigate_to_pose<br/>/robot4/navigate_through_poses<br/>/robot4/undock, /dock<br/>/robot4/cmd_vel| NAV
+    MM -->|"/mission/state (BEST_EFFORT), /mission/execute"| CTRL
+    CTRL -->|"/robot4/navigate_to_pose, navigate_through_poses, undock, dock, cmd_vel"| NAV
 ```
 
 ---
