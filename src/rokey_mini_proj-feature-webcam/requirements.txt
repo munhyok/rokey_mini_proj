@@ -1,0 +1,12 @@
+# 웹캠 쪽 코드에 필요한 Python 패키지.
+# rclpy, std_msgs, sensor_msgs, geometry_msgs는 ROS 2 Jazzy에 들어 있어서 여기에 적지 않는다.
+
+# 감지 노드, 보정 도구, 화면 확인 도구
+ultralytics      # YOLO. yolo26 모델을 읽으려면 최신 버전이 필요하다
+opencv-python
+numpy
+pyyaml           # 가상환경 안에서 지도(map.yaml)를 읽을 때 필요하다
+
+# webcam/training 의 학습 도구를 쓸 때만 필요
+pillow
+requests

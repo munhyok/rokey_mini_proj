@@ -1,0 +1,14 @@
+# Goal: "navigate", "navigate_through", "spin", "undock", "dock"
+string task_type
+geometry_msgs/PoseStamped goal_pose
+geometry_msgs/PoseStamped[] goal_poses
+float32 spin_angle_rad
+---
+# Result: status in {"succeeded", "failed", "canceled"}
+bool success
+string status
+string message
+---
+# Feedback
+string current_state
+float32 distance_remaining

@@ -1,0 +1,5 @@
+# Command: "start", "stop", "restart", "dock"
+string command
+---
+bool success
+string message

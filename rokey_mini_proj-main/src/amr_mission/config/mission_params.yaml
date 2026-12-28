@@ -1,0 +1,34 @@
+webcam_vision_node:
+  ros__parameters:
+    show_dummy_debug: true
+    homography_matrix:
+    - -0.00014381
+    - 0.00825449
+    - -6.2450293
+    - 0.01077104
+    - -0.01487546
+    - -3.90794881
+    - 0.0031546
+    - 0.008402
+    - 1.0
+mission_manager_node:
+  ros__parameters:
+    webcam_trigger_frames: 5
+    amr_confirm_frames: 3
+    max_search_failures: 3
+    follow_timeout_sec: 600.0
+    lost_timeout_sec: 3.0
+    surveillance_goal_x: -1.21
+    surveillance_goal_y: 0.297
+    surveillance_goal_yaw: -1.37
+    dock_goal_x: 0.0
+    dock_goal_y: 0.0
+    dock_goal_yaw: 0.0
+amr_controller_node:
+  ros__parameters:
+    robot_namespace: /robot4
+    desired_distance_m: 0.6
+    target_lost_stop_sec: 0.5
+    step_angle_deg: 30.0
+    spin_speed_rad_s: 0.6
+    observe_sec: 0.8

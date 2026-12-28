@@ -1,0 +1,23 @@
+mission_manager_node:
+  ros__parameters:
+    robot_ns: "robot4"
+
+    # 도킹 복귀 시 먼저 이동할 도킹 준비 지점 (도크를 정면으로 바라보도록 설정)
+    dock_x: -0.5728638172149658
+    dock_y: -0.07032430917024612
+    dock_yaw: 0.1257
+
+    # Phase 1 고정 테스트 목표 좌표 및 중간 경유지
+    use_waypoint: true
+    waypoint_x: -2.232421875
+    waypoint_y: -0.4537806212902069
+    use_fixed_goal: true
+    fixed_goal_x: -1.1473921537399292
+    fixed_goal_y: -1.506129264831543
+
+    # 탐색 및 추적 전환 기준
+    approach_offset_m: 0.8
+    detect_on_frames: 2
+    lost_timeout_sec: 3.0
+    max_fail_count: 3
+    use_costmap_dummy_avoid: false
