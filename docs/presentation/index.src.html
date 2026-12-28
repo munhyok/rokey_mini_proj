@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>RC카 추적 로봇 발표</title>
+<meta name="claude:search" content="RC카를 웹캠으로 찾고 이동 로봇이 따라가는 ROS 2 시스템의 한국어 발표 슬라이드. 시스템 아키텍처, 플로우차트, 변수 정의와 값의 의미, 알고리즘 선택 이유를 좌우로 넘겨 본다. 제어값을 움직여 보는 계산기와 발표 대본 패널이 있다. 흰 바탕에 파란 강조색을 쓴 슬라이드 덱.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14181d);--ink:light-dark(#14181d,#f1f3f5);--sub:light-dark(#4c545e,#b3bcc6);--zone:light-dark(#eeedf1,#20262e);--line:light-dark(#c9ccd2,#3c4550);--blue:light-dark(#0070ad,#55bdf0);--onblue:light-dark(#fff,#08202e);--tan:light-dark(#f0dcc0,#5a4429);--tanline:light-dark(#a87432,#d9a869)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{font-size:clamp(16px,min(1.12vw,2vh),30px);height:100%}
+body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:1rem/1.5 "IBM Plex Sans KR","Noto Sans KR","Noto Sans CJK KR",NanumSquare,sans-serif;word-break:keep-all;overflow:hidden}
+code{font:500 .92em "IBM Plex Mono","NanumGothicCoding",monospace;overflow-wrap:anywhere;word-break:normal}
+#deck{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory}
+.s{flex:0 0 100%;height:100%;overflow-y:auto;scroll-snap-align:start;scroll-snap-stop:always;padding:2.6rem 3.4rem 4.4rem;display:flex;flex-direction:column;gap:1.1rem}
+h1{font-size:clamp(32px,3.1rem,90px);line-height:1.08;margin:0;letter-spacing:-.02em}
+h2{font-size:clamp(25px,2.05rem,62px);line-height:1.15;margin:0;letter-spacing:-.02em}
+h3{font-size:1.15rem;line-height:1.3;margin:0}
+p{margin:0;max-width:60em}.lead{font-size:1.08rem;color:var(--sub)}
+.fit{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.scroll{overflow-x:auto}
+svg text{font-family:"IBM Plex Sans KR","Noto Sans KR","Noto Sans CJK KR",NanumSquare,sans-serif;fill:var(--ink)}
+svg .m{font-family:"IBM Plex Mono","NanumGothicCoding",monospace;font-weight:500}
+.dia{display:block;width:100%;height:100%;max-height:74vh;min-width:860px}
+.cap{font-size:.92rem;color:var(--sub);max-width:none}
+table{border-collapse:collapse;width:100%;font-size:1rem;line-height:1.42}#w1,#w2,#lim,#v0{font-size:1.1rem}
+th{text-align:left;font-weight:700;padding:.4rem .7rem;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:.68rem .7rem;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:500}@media(min-width:901px){td:first-child code{white-space:nowrap}}td .v{font-weight:700;color:var(--blue);white-space:nowrap}
+.tag{display:inline-block;font-size:max(13px,.74rem);font-weight:700;padding:.05rem .5rem;border-radius:1rem;white-space:nowrap;border:1.5px solid var(--ink)}
+.tag.측정,.tag.계산{background:var(--blue);border-color:var(--blue);color:var(--onblue)}.tag.추정{border-style:dashed;color:var(--sub)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2.4rem;align-items:center}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.4rem}
+.pan{background:var(--zone);padding:1.5rem 1.6rem;display:flex;flex-direction:column;gap:.55rem}
+.pan b.big,.big{font-size:2.5rem;line-height:1.05;font-weight:700;color:var(--blue)}
+.bar{display:grid;grid-template-columns:13.5em minmax(0,1fr) 4.4em;gap:.8rem;align-items:center;font-size:.92rem;margin:.42rem 0}
+.bar i{display:block;height:1.35rem;background:var(--zone)}.bar i u{display:block;height:100%;background:var(--sub)}.bar.on i u{background:var(--blue)}.bar b{font-variant-numeric:tabular-nums}
+#t{padding:0;gap:0}#t header{padding:3rem 3.4rem 2rem;display:flex;flex-direction:column;gap:.9rem}#t svg{flex:1;width:100%;min-height:46vh}
+#nav{position:fixed;right:0;bottom:0;left:0;display:flex;justify-content:flex-end;align-items:center;gap:.4rem;padding:.4rem 1rem;background:var(--bg);border-top:1px solid var(--line);z-index:3}
+#nav span{margin-right:auto;font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+button{font:500 15px/1 inherit;font-family:inherit;min-height:44px;padding:0 1.1rem;border:0;background:var(--zone);color:var(--ink);cursor:pointer}button:hover{background:var(--line)}button[aria-pressed=true]{background:var(--blue);color:var(--onblue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+.note{display:none}#np b{text-decoration:underline;text-underline-offset:.2em}#np{position:fixed;left:0;right:0;bottom:60px;max-height:42vh;overflow-y:auto;padding:1.1rem 3.4rem;background:var(--ink);color:var(--bg);font-size:1.05rem;line-height:1.65;z-index:2}#np p+p{margin-top:.6em}#np[hidden]{display:none}
+label{display:grid;gap:.15rem;font-weight:500}label output{color:var(--blue);font-weight:700}input[type=range]{width:100%;height:44px;accent-color:var(--blue);font-size:16px;margin:0}
+label.ck{display:flex;gap:.7rem;align-items:center;min-height:44px}input[type=checkbox]{width:24px;height:24px;accent-color:var(--blue)}
+@media(max-width:900px){table,#w1,#w2,#lim,#v0{font-size:15px}.s{padding:1.4rem 1rem 6rem}.two,.three{grid-template-columns:minmax(0,1fr);gap:1.2rem}#t header{padding:1.6rem 1rem 1.2rem}.fit{flex:none}.dia{height:auto;max-height:none}#np{padding:1rem}.bar{grid-template-columns:minmax(0,1fr) 4em}.bar span{grid-column:1/-1}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 7em}.stack td::before{content:attr(data-l);float:left;width:6.5em;margin-left:-7em;color:var(--sub);font-weight:400}}
+@media print{@page{size:1600px 900px;margin:0}html{font-size:17px}body{overflow:visible;height:auto}#deck{display:block;height:auto;overflow:visible}.s{height:900px;break-after:page}#nav,#np{display:none}}
+</style></head><body>
+<main id="deck" tabindex="0" aria-label="발표 슬라이드">
+
+<section class="s" id="t"><header><h1>웹캠이 찾고, 로봇이 따라간다</h1><p class="lead">RC카 추적 자율주행 로봇: 플로우차트, 시스템 아키텍처, 변수, 알고리즘 선택 이유. <code>munhyok_integration</code> 브랜치(e4a40f5) 코드 기준</p></header>
+<svg viewBox="0 0 704 324" preserveAspectRatio="xMidYMid slice" role="img" aria-label="실제 시험 바닥. 모델이 RC카를 신뢰도 0.91, 더미를 0.88로 찾은 화면"><image href="hero.jpg" width="704" height="324"/>
+<g fill="none" stroke-width="2"><rect x="215" y="102" width="118" height="54" stroke="#4fc3ff"/><rect x="366" y="119" width="130" height="75" stroke="#ffcf87"/></g>
+<rect x="214" y="86" width="82" height="16" fill="#4fc3ff"/><rect x="365" y="103" width="82" height="16" fill="#ffcf87"/>
+<text x="219" y="98" style="font-size:11px;font-weight:700;fill:#0b1116">rc_car 0.91</text><text x="370" y="115" style="font-size:11px;font-weight:700;fill:#0b1116">dummy 0.88</text></svg>
+<aside class="note" data-min="0:20"><p>안녕하세요. RC카를 스스로 찾아 따라가는 자율주행 로봇을 발표하겠습니다. 화면의 파란 상자가 쫓을 RC카, 노란 상자가 피해야 할 더미입니다. 둘 다 검은색에 크기도 비슷합니다.</p></aside></section>
+
+<section class="s"><h2>한 대의 카메라로는 부족해서 둘로 나눴습니다</h2>
+<div class="fit"><div class="three">
+<div class="pan"><h3>고정 웹캠</h3><p class="big">넓게 본다</p><p>경기장 전체를 보며 RC카가 나타났는지 알아냅니다. 가까이 갈 수는 없습니다.</p></div>
+<div class="pan"><h3>TurtleBot4 카메라</h3><p class="big">가까이 간다</p><p>거리까지 재며 RC카를 따라갑니다. 좌우 약 70°만 보이고, 벽이나 더미에 가리면 놓칩니다.</p></div>
+<div class="pan"><h3>미션 관리자</h3><p class="big">넘겨준다</p><p>웹캠 신호로 출동시키고, 로봇 카메라에 잡히는 순간 추적으로 바꿉니다. 놓치면 복구합니다.</p></div>
+</div></div>
+<p class="lead">목표는 출동, 탐색, 추적, 복구, 도킹까지 사람 손 없이 이어지는 것입니다.</p>
+<aside class="note" data-min="0:25"><p>고정 웹캠은 넓게 보지만 움직일 수 없고, 로봇은 가까이 가지만 좁게 봅니다. 그래서 웹캠이 먼저 발견하고, 로봇이 따라가고, 미션 관리자가 언제 넘길지 정하도록 역할을 나눴습니다.</p></aside></section>
+
+<section class="s"><h2>미션 플로우차트: 언제 무엇을 할지 정하는 상태 머신</h2>
+<div class="fit scroll"><svg class="dia" id="fsm" viewBox="0 0 1210 585" role="img" aria-label="웹캠 대기, 언도킹, 탐색 이동, 추적, 유실 복구, 회전 탐색, 도킹으로 이어지는 상태 전이도"></svg></div>
+<p class="cap">0.1초마다 판정합니다. 어느 탐색 상태에 있든 RC카가 최근 5프레임 중 2번 잡히면 Nav2 취소를 기다리지 않고 바로 추적으로 갑니다. 이동 자체가 실패해도 실패 횟수에 더합니다.</p>
+<aside class="note" data-min="1:25" data-core><p>시스템을 만들기 전에, 로봇이 언제 무엇을 해야 하는지부터 플로우차트로 정리했습니다.</p><p>가운데 줄이 정상 흐름입니다. 웹캠이 RC카를 감지하면 도크에서 나와 목표 지점으로 이동하고, 로봇 카메라가 최근 5프레임 중 2번 포착하면 바로 추적을 시작합니다.</p><p>위쪽은 방해가 생겼을 때입니다. 더미가 가깝거나 범퍼가 부딪히면 피한 뒤 하던 일로 돌아갑니다. 추적하다 3초 동안 놓치면 RC카가 지나간 자취를 따라갑니다.</p><p>아래쪽은 끝까지 못 찾았을 때입니다. 제자리에서 한 바퀴 돌며 찾고, 실패가 3번 쌓이면 도크로 돌아갑니다. 도킹마저 실패하면 안전하게 정지합니다.</p><p><b>핵심은 실패할 수 있는 단계마다 다음 행동을 정해 두었다는 점입니다.</b> 그래서 놓치거나 막혀도 사람이 개입하지 않고 이어 갈 수 있습니다.</p></aside></section>
+
+<section class="s"><h2>추적 제어 플로우차트: 안전 검사를 통과해야 속도가 나갑니다</h2>
+<div class="fit scroll"><svg class="dia" id="loop" viewBox="0 0 1300 560" role="img" aria-label="0.05초마다 더미, 신호, 각도, 근접, 벽을 차례로 검사한 뒤 속도 명령을 내는 제어 흐름"></svg></div>
+<p class="cap">이 흐름이 1초에 20번 돕니다. 모든 명령은 마지막에 전진 0~0.30 m/s, 회전 ±1.0 rad/s로 잘리므로 후진 명령은 나갈 수 없습니다.</p>
+<aside class="note" data-min="0:40"><p>앞의 추적 한 칸을 확대한 것입니다. 1초에 20번 돌고, 중요한 것은 검사 순서입니다.</p><p>더미가 가까우면 회피가 먼저이고, 0.5초 동안 RC카를 못 보면 멈춥니다. 이 검사를 통과해야 거리에 비례해 전진합니다. 마지막으로 정면 벽이 30센티미터 안이면 전진만 막고 회전은 살려서 RC카를 계속 바라봅니다.</p></aside></section>
+
+<section class="s"><h2>시스템 아키텍처: 플로우차트의 할 일을 4개 노드로 나눴습니다</h2>
+<div class="fit scroll"><svg class="dia" id="arch" viewBox="0 0 1300 575" role="img" aria-label="웹캠과 OAK-D 영상이 두 인식 노드를 거쳐 미션 매니저와 컨트롤러로 가고, 컨트롤러만 로봇을 움직이는 구조"></svg></div>
+<p class="cap">갈색 표시는 플로우차트에서 가져온 단계이고, 파란 상자는 그 일을 맡은 노드입니다. 추적할 때 <code>/rc_car/detection</code>은 판단 노드를 거치지 않고 제어 노드로 바로 가서 지연을 줄입니다. 점선은 만들어 두었지만 현재 설정에서는 꺼져 있습니다.</p>
+<aside class="note" data-min="1:20" data-core><p>두 플로우차트의 할 일은 보기, 판단하기, 움직이기로 나뉩니다. <b>이것을 토대로 노드 네 개짜리 시스템 아키텍처를 만들었습니다.</b> 갈색 표시가 플로우차트의 단계이고, 파란 상자가 그 일을 맡은 노드입니다.</p><p>웹캠 대기는 웹캠 감지기가, RC카 포착과 더미 판정은 온보드 감지기가 맡습니다. 상태를 바꾸는 화살표는 미션 매니저가, 이동과 추적처럼 실제로 움직이는 일은 컨트롤러가 맡습니다.</p><p>강조할 점은 두 가지입니다. 첫째, 로봇에 명령을 내리는 노드는 컨트롤러 하나입니다. 여러 노드가 동시에 명령하면 로봇이 엉뚱하게 움직이기 때문입니다.</p><p>둘째, RC카 감지 결과는 미션 매니저와 컨트롤러에 동시에 갑니다. 컨트롤러가 판단을 기다리지 않고 바로 속도를 계산해서 반응이 빠릅니다.</p></aside></section>
+
+<section class="s"><h2>제어 변수: 숫자를 로봇의 움직임으로 환산했습니다</h2>
+<div class="fit"><table class="stack"><thead><tr><th>변수</th><th>값</th><th>뜻</th><th>이 값이 의미하는 것</th><th>키우면 / 줄이면</th><th>근거</th></tr></thead><tbody id="v2"></tbody></table></div>
+<p class="cap">근거: 측정은 브랜치의 사진·파일로 직접 잰 값, 계산은 코드 값에서 환산한 값, 문서는 저장소에 이유가 적힌 것, 추정은 기록이 없어 코드로 짐작한 것입니다.</p>
+<aside class="note" data-min="0:40"><p>변수는 실제 움직임으로 환산하면 의미가 분명해집니다.</p><p>회전 게인 1.2는 각도 오차가 0.5초마다 3분의 1 정도로 줄어든다는 뜻입니다. 목표 거리는 1미터이고, 1.4미터보다 멀면 최고 속도로 달립니다.</p><p>최고 속도는 초속 30센티미터입니다. RC카가 더 빠르면 결국 놓치므로 복구 알고리즘이 꼭 필요합니다.</p></aside></section>
+
+<section class="s"><h2>변수의 설명력: 사진 29장으로 임계값을 확인했습니다</h2>
+<div class="fit"><div class="two"><div>
+<h3>신뢰도 기준을 통과한 사진 수 (29장 중)</h3>
+<div class="bar"><span>RC카, 기준 0.40</span><i><u style="width:86.2%"></u></i><b>25장</b></div>
+<div class="bar"><span>더미, 기준 0.40이라면</span><i><u style="width:48.3%"></u></i><b>14장</b></div>
+<div class="bar on"><span>더미, 현재 기준 0.20</span><i><u style="width:62.1%"></u></i><b>18장</b></div>
+<p style="margin-top:.9rem">더미 기준을 낮춰 4장을 더 잡았고, 0.20 이상에서 엉뚱한 물체를 더미로 본 사진은 없었습니다. 놓친 더미는 충돌로 이어지므로 낮은 기준이 타당합니다.</p>
+<h3 style="margin-top:1.1rem">높이와 하단 위치는 거의 같은 정보입니다</h3>
+<p>상관계수 0.99입니다. 두 조건을 겹쳐 쓰면 4장이 7장으로 늘지만, 서로 독립된 근거는 아닙니다. 다른 정보를 주는 것은 거리(depth)입니다.</p></div>
+<svg id="sc" viewBox="0 0 600 470" style="width:100%;max-height:68vh" role="img" aria-label="더미 18개의 상자 높이 비율과 하단 위치 산점도. 두 값이 한 줄로 늘어서며 하단 기준을 넘은 것은 7개, 높이 기준을 넘은 것은 4개"></svg></div></div>
+<p class="cap">측정 조건: 현재 모델 best.pt, 브랜치 imgs 폴더 사진 29장. 학습에 쓰인 사진일 수 있어 실제 주행보다 좋게 나올 수 있습니다. 실제 거리값이 없어 depth 0.95 m 기준은 확인하지 못했습니다.</p>
+<aside class="note" data-min="1:05" data-core><p>이 값들이 정말 의미가 있는지, 저장소의 사진 29장에 현재 모델을 돌려 확인했습니다.</p><p>더미 신뢰도 기준을 0.40에서 0.20으로 낮추면 14장에서 18장으로 늘고, 엉뚱한 물체를 더미로 본 경우는 없었습니다. <b>더미는 놓치면 부딪히기 때문에 RC카보다 기준을 낮게 둔 것이 타당합니다.</b></p><p>오른쪽은 더미의 상자 높이와 화면 속 하단 위치입니다. 상관계수가 0.99로, 두 조건은 거의 같은 정보입니다. 독립된 근거를 주는 것은 거리 센서입니다.</p><p>다만 학습에 쓰인 사진일 수 있어서 실제 주행 성능이라고 말씀드리지는 않겠습니다.</p></aside></section>
+
+<section class="s"><h2>왜 이 알고리즘인가: 인식과 판단</h2>
+<div class="fit"><table class="stack"><thead><tr><th>풀어야 할 문제</th><th>넣은 알고리즘</th><th>다른 방법 대신 고른 이유</th><th>근거</th></tr></thead><tbody id="w1"></tbody></table></div>
+<aside class="note" data-min="1:10" data-core><p>이제 왜 이 알고리즘인지입니다. 인식과 판단에서는 세 가지가 중요합니다.</p><p>첫째, 호모그래피입니다. 웹캠 픽셀은 로봇이 쓸 수 없습니다. RC카는 평평한 바닥 위에만 있으므로, 바닥 점 7개로 픽셀을 지도 좌표로 바꿨습니다. 보정점을 하나씩 빼고 검증한 오차는 3밀리미터입니다.</p><p>둘째, 5번 중 2번 투표입니다. 한 프레임 오탐이 5퍼센트라고 가정하면 약 2퍼센트로 줄어듭니다. 연속 조건이 아니라서 한 번 놓쳐도 전환됩니다.</p><p>셋째, 추적에는 비주얼 서보잉을 썼습니다. <b>목표가 계속 움직이므로 경로를 매번 다시 짜는 대신, 화면 오차로 바로 속도를 계산합니다.</b></p></aside></section>
+
+<section class="s"><h2>왜 이 알고리즘인가: 회피와 복구</h2>
+<div class="fit"><table class="stack"><thead><tr><th>풀어야 할 문제</th><th>넣은 알고리즘</th><th>다른 방법 대신 고른 이유</th><th>근거</th></tr></thead><tbody id="w2"></tbody></table></div>
+<aside class="note" data-min="0:55" data-core><p>회피와 복구도 세 가지입니다. 첫째, 탐색할 때는 45도 돌고 0.35초 멈춥니다. 계속 돌면 영상이 번져 인식이 안 되기 때문입니다.</p><p>둘째, 놓쳤을 때는 RC카의 자취를 따라갑니다. <b>속도로 앞 위치를 예측하면 모퉁이에서 벽을 가리킬 수 있지만, 자취는 RC카가 실제로 지나간 길입니다.</b></p><p>셋째, 더미는 낮아서 라이다 빔이 위로 지나갑니다. 그래서 카메라로 찾습니다. 거리, 크기, 위치 중 하나만 걸려도 피합니다. 어떻게 피하는지 보겠습니다.</p></aside></section>
+
+<section class="s"><h2>더미 회피 핵심 로직: 이동 중 2단계, 추적 중 3단계</h2>
+<div class="fit scroll"><svg class="dia" id="dodge" viewBox="0 0 1300 480" role="img" aria-label="이동 중에는 Nav2를 취소하고 회전과 전진 후 원래 목표로 가고, 추적 중에는 회전과 전진 후 각도를 되돌려 RC카를 다시 보는 흐름"></svg></div>
+<p class="cap">회전은 항상 더미의 반대쪽입니다. 최소 시간을 돈 뒤에도 더미가 정면에 있으면 사라질 때까지 최대 시간 안에서 더 돕니다.</p>
+<aside class="note" data-min="0:55" data-core><p>더미 회피는 상황에 따라 다르게 동작합니다.</p><p>이동 중에는 먼저 Nav2 주행을 취소합니다. 더미 반대쪽으로 최소 1.6초 돌고, 초속 0.2미터로 약 50센티미터를 지나간 뒤 원래 목표로 다시 출발합니다. 앞에 벽이 있으면 일찍 멈춥니다.</p><p>추적 중에는 한 단계가 더 있습니다. 돌고, 약 40센티미터 지나간 다음, 틀었던 만큼 되돌아옵니다. <b>목적지가 지도 위의 점이 아니라 움직이는 RC카라서, 다시 바라봐야 추적을 이어 갈 수 있기 때문입니다.</b> 되돌아오는 도중 RC카가 보이면 즉시 추적합니다.</p></aside></section>
+
+<section class="s"><h2>확인한 한계와 다음 할 일</h2>
+<div class="fit"><table class="stack"><thead><tr><th>확인한 사실</th><th>영향</th><th>다음 할 일</th></tr></thead><tbody id="lim"></tbody></table></div>
+<aside class="note" data-min="0:50"><p>가장 큰 한계는 가까운 더미입니다. 카메라가 위쪽에 있어서 약 40센티미터 안으로 붙으면 더미가 화면에서 사라집니다. 이를 보완하려고 범퍼 충돌 회피를 만들었지만, 범퍼는 일정한 힘으로 눌려야 작동합니다. 더미가 가벼우면 그대로 밀고 갈 수 있습니다.</p><p>그 밖에 현재는 웹캠 좌표가 아니라 고정 목표로 출동하고, 추적 성공률을 말할 주행 기록이 아직 없습니다. 다음 단계에서 보완하겠습니다.</p></aside></section>
+
+<section class="s"><h2>정리</h2>
+<div class="fit"><div class="three">
+<div class="pan"><h3>구조</h3><p class="big">움직이는 노드는 하나</p><p>플로우차트를 토대로 인식 2개, 판단 1개, 제어 1개로 나누고 로봇 명령은 제어 노드만 냅니다.</p></div>
+<div class="pan"><h3>변수</h3><p class="big">값마다 물리적 뜻</p><p>게인은 반응 시간으로, 회전과 전진 시간은 비켜나는 거리로 설명됩니다.</p></div>
+<div class="pan"><h3>알고리즘</h3><p class="big">실패에서 출발</p><p>오탐, 번짐, 가림, 낮은 장애물이라는 실패마다 대응 방법을 하나씩 넣었습니다.</p></div>
+</div></div><p class="lead">다음 단계: 웹캠 좌표로 출동하도록 바꾸고, 추적 성공률과 거리 유지 오차를 실제 주행으로 측정합니다.</p>
+<aside class="note" data-min="0:15"><p>정리하면, 할 일을 플로우차트로 정하고, 그것을 토대로 구조를 만들고, 실패마다 알고리즘을 넣었습니다. 감사합니다. 질문 받겠습니다.</p></aside></section>
+
+<section class="s"><h2>부록. 입력 변수: 화면 속 상자를 제어에 쓸 숫자로 바꿉니다</h2>
+<div class="fit"><table class="stack"><thead><tr><th>변수</th><th>정의</th><th>범위</th><th>무엇을 설명하나</th></tr></thead><tbody id="v0"></tbody></table></div>
+<p class="cap">상자(bounding box)의 좌우 끝은 x1·x2, 위아래 끝은 y1·y2, 화면 크기는 W×H입니다.</p>
+<aside class="note" data-min="부록"><p>센서에서 만들어지는 입력 변수입니다.</p><p>가장 중요한 것은 err_x입니다. RC카가 화면 중앙에서 좌우로 얼마나 벗어났는지를 마이너스 1에서 플러스 1로 나타냅니다. 화면 끝이 약 35도에 해당합니다. 픽셀이 아니라 비율이라서 해상도가 바뀌어도 같은 제어식을 쓸 수 있습니다.</p><p>depth_m은 거리입니다. 한 점이 아니라 5 곱하기 5 영역의 중앙값을 써서 튀는 값을 걸러 냅니다. 아래 두 비율은 거리를 못 잴 때 가까운지 판단하는 보조 변수입니다.</p></aside></section>
+
+<section class="s"><h2>부록. 판단 변수: 성급한 전환과 늦은 전환 사이의 균형</h2>
+<div class="fit"><table class="stack"><thead><tr><th>변수</th><th>값</th><th>뜻</th><th>이 값이 의미하는 것</th><th>키우면 / 줄이면</th><th>근거</th></tr></thead><tbody id="v1"></tbody></table></div>
+<p class="cap">근거: 측정은 브랜치의 사진·파일로 직접 잰 값, 계산은 코드 값에서 환산한 값, 문서는 저장소에 이유가 적힌 것, 추정은 기록이 없어 코드로 짐작한 것입니다.</p>
+<aside class="note" data-min="부록"><p>판단에 쓰는 변수입니다. 표 오른쪽에 근거를 표시했습니다. 직접 측정한 것과 추정한 것을 구분하기 위해서입니다.</p><p>웹캠은 켤 때 5프레임, 끌 때 15프레임이 필요합니다. 켜는 것보다 끄는 것을 어렵게 해서 신호가 깜빡이지 않습니다.</p><p>추적 전환은 최근 5프레임 중 2번입니다. 연속 2번이 아니기 때문에 중간에 한두 번 놓쳐도 전환됩니다.</p><p>유실 판정은 평소 3초인데 더미를 피한 직후에는 5.5초로 늘립니다. 회피 동작이 최소 5초 걸려서, 3초로 두면 피하는 도중에 놓쳤다고 판단하기 때문입니다.</p></aside></section>
+
+<section class="s"><h2>부록. 회피 변수: 값이 곧 로봇이 그리는 궤적입니다</h2>
+<div class="fit"><div class="two" style="grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)"><table class="stack"><thead><tr><th>변수</th><th>값</th><th>이 값이 의미하는 것</th><th>근거</th></tr></thead><tbody id="v3"></tbody></table>
+<figure style="margin:0"><svg id="avoid" viewBox="-0.62 -1.32 1.24 1.66" style="width:100%;max-height:60vh;background:var(--zone)" role="img" aria-label="더미 회피 궤적. 탐색 중에는 옆으로 0.43미터, 추적 중에는 0.33미터 비켜난다"></svg><figcaption class="cap">위에서 본 실제 비율. 가장 짧게 회피할 때의 경로이며, 더미가 계속 보이면 최대 0.8초 더 돕니다.</figcaption></figure></div></div>
+<aside class="note" data-min="부록"><p>회피 변수는 값이 그대로 궤적이 됩니다. 오른쪽 그림이 실제 비율입니다.</p><p>탐색 중에는 초당 0.65라디안으로 1.6초 돌고, 초속 0.2미터로 2.5초 전진합니다. 계산하면 약 60도 돌아서 옆으로 43센티미터 비켜납니다. 추적 중에는 조금 짧게 33센티미터 비켜난 다음, 돈 만큼 되돌아와서 RC카를 다시 봅니다. 추적 중에는 RC카를 오래 놓치면 안 되기 때문으로 보입니다.</p><p>벽 정지 거리 0.30미터는 로봇 반경 약 19센티미터를 빼면 11센티미터 정도의 여유입니다.</p></aside></section>
+
+<section class="s"><h2>부록. 직접 움직여 보는 제어식</h2>
+<div class="fit"><div class="two"><div style="display:grid;gap:.7rem">
+<label for="ex"><span>좌우 오차 err_x <output id="exo"></output></span><input type="range" id="ex" min="-1" max="1" step="0.01" value="0.4"></label>
+<label for="dm"><span>거리 depth_m <output id="dmo"></output></span><input type="range" id="dm" min="0.3" max="3" step="0.01" value="1.3"></label>
+<label for="bh"><span>RC카 상자 높이 <output id="bho"></output></span><input type="range" id="bh" min="20" max="200" step="1" value="60"></label>
+<label class="ck" for="wl"><input type="checkbox" id="wl"> 정면 벽이 0.30 m보다 가깝다</label>
+<div class="pan"><div style="display:flex;gap:2rem;flex-wrap:wrap"><div>전진 속도 v<div class="big" id="vo"></div></div><div>회전 속도 ω<div class="big" id="wo"></div></div></div><p id="rule"></p></div></div>
+<svg id="path" viewBox="-1.5 -2.35 3 2.75" style="width:100%;max-height:66vh;background:var(--zone)" role="img" aria-label="지금 속도로 3초 동안 움직인 경로를 위에서 본 그림"></svg></div></div>
+<p class="cap">ω = −1.2 × err_x, v = 0.75 × (거리 − 1.0) × (1 − 0.65 × |err_x| ÷ 0.95). 코드와 같은 식의 최종값이며 필터와 변화율 제한은 뺐습니다. 그림은 이 속도를 3초 유지한다고 가정한 경로입니다.</p>
+<aside class="note" data-min="부록"><p>말로만 들으면 어려우니 직접 움직여 보겠습니다. 왼쪽 값을 바꾸면 코드와 같은 식으로 속도가 계산됩니다.</p><p>[좌우 오차를 0에서 0.8로 옮기며] RC카가 옆으로 갈수록 회전은 빨라지고 전진은 줄어듭니다. 멈추지 않고 휘어지며 따라가는 것이 핵심입니다.</p><p>[거리를 1.0으로 옮기며] 1미터에 오면 전진이 0이 됩니다. [벽 체크] 벽이 있으면 전진만 0이 되고 회전은 그대로입니다.</p></aside></section>
+</main>
+<div id="np" hidden aria-live="polite"></div>
+<nav id="nav"><span id="pg"></span><button id="nb" aria-pressed="false">대본</button><button id="pb">이전</button><button id="xb">다음</button></nav>
+<script>
+{
+const $=i=>document.getElementById(i),N='http://www.w3.org/2000/svg';
+const c=s=>s.replace(/`([^`]+)`/g,'<code>$1</code>');
+const fill=(id,rows,f)=>$(id).innerHTML=rows.map(r=>'<tr>'+f(r).map(x=>`<td>${x}</td>`).join('')+'</tr>').join('');
+const tag=t=>t.split(' ').map(x=>`<span class="tag ${x}">${x}</span>`).join(' ');
+fill('v0',[
+['`err_x`','(상자 중심 x − W/2) ÷ (W/2)','−1 ~ +1','RC카의 방향. 0은 정면, +1은 오른쪽 끝(약 35°)입니다. 회전 속도를 정합니다.'],
+['`depth_m`','상자 중심 5×5 픽셀 거리의 중앙값','m, 0은 모름','RC카나 더미까지의 거리. 전진 속도와 회피 시점을 정합니다.'],
+['`h_ratio`','(y2 − y1) ÷ H','0 ~ 1','상자 높이 비율. 클수록 가깝습니다. 거리를 못 잴 때의 보조 근거입니다.'],
+['`bottom_ratio`','y2 ÷ H','0 ~ 1','상자 아랫변의 위치. 바닥 물체는 가까울수록 화면 아래로 내려갑니다.'],
+['`on_streak`','최근 5프레임 중 RC카가 잡힌 횟수','0 ~ 5','감지를 얼마나 믿을 수 있는지. 2 이상이면 추적으로 바꿉니다.'],
+['`/rc_car/webcam_point`','H · [u, v, 1] (상자 아랫변 가운데 픽셀)','지도 x, y (m)','웹캠이 본 RC카의 지도 위치. 여기서 H는 호모그래피 행렬입니다.'],
+['`rc_path`','로봇 위치 + 거리·방향으로 구한 RC카 지점들','최대 25점','RC카가 지나간 자취. 놓쳤을 때 따라갈 경로입니다.'],
+],r=>[c(r[0]),c(r[1]),r[2],r[3]]);
+const vt=r=>[c(r[0]),`<span class="v">${r[1]}</span>`,r[2],r[3],r[4],tag(r[5])];
+fill('v1',[
+['`on_frames` / `off_frames`','5 / 15','웹캠 감지를 켜고 끄는 연속 프레임 수','30 fps라면 0.17초에 켜지고 0.5초에 꺼짐','출동이 늦어짐 / 신호가 깜빡임','문서 계산'],
+['`detect_on_frames`','2 (5 중)','추적으로 바꾸는 감지 횟수','한 프레임 오탐 5% 가정 시 약 2.3%로 감소','전환이 늦어짐 / 오탐에 추적 시작','계산'],
+['`conf_threshold`','0.40','RC카로 인정하는 신뢰도','사진 29장 중 25장 통과','가려진 차를 놓침 / 다른 차를 쫓음','측정'],
+['`dummy_conf_threshold`','0.20','더미로 인정하는 신뢰도','29장 중 18장 통과, 0.40이면 14장','더미를 놓쳐 충돌 / 불필요한 회피','측정'],
+['`lost_timeout_sec`','3.0초','놓쳤다고 판정하는 시간','0.5초에 멈추고 2.5초 더 기다림','복구가 늦음 / 잠깐 가려도 추적 포기','계산'],
+['`dummy_lost_grace_sec`','5.5초','더미 회피 직후의 유실 판정 시간','추적 중 회피의 최소 시간 5.0초를 덮음','복구가 늦음 / 회피 도중 유실로 오판','계산'],
+['`max_fail_count`','3회','도크로 돌아가기까지의 실패 횟수','한 바퀴 탐색은 약 17초','오래 헤맴 / 너무 빨리 포기','추정'],
+],vt);
+fill('v2',[
+['`kp_ang`','1.2','좌우 오차를 회전 속도로 바꾸는 배율','각도 오차가 약 0.5초마다 37%로 줄어듦','좌우로 흔들림 / 커브에서 놓침','계산'],
+['`kp_lin`','0.75','거리 오차를 전진 속도로 바꾸는 배율','1.4 m보다 멀면 항상 최고 속도','급하게 멈춤 / 점점 멀어짐','계산'],
+['`target_distance_m`','1.0 ± 0.08 m','유지할 거리와 허용 오차','1.08 m 안으로 들어오면 전진 정지','놓치기 쉬움 / 부딪힐 위험','계산'],
+['`max_lin` / `max_ang`','0.30 / 1.0','전진(m/s)과 회전(rad/s) 상한','RC카가 0.30 m/s보다 빠르면 따라잡지 못함','제동 거리 증가 / 추격 능력 감소','계산'],
+['`err_x_alpha`','0.7','최신 오차를 믿는 비율(EMA)','0.1초 만에 변화의 91%를 반영','떨림이 남음 / 반응이 늦음','문서 계산'],
+['`max_ang_step`','0.30','한 주기에 바꿀 수 있는 회전 속도','정지에서 최고 회전까지 0.2초','덜컥거림 / 급커브 대응이 늦음','계산'],
+['`signal_timeout_sec`','0.5초','감지가 끊기면 멈추는 시간','보지 못한 채 가는 거리 최대 0.15 m','눈먼 주행이 길어짐 / 자주 멈칫함','계산'],
+['`ref_bbox_height_px`','100 px','RC카가 너무 가까운지 보는 기준','상자 높이가 125 px를 넘으면 전진 정지','늦게 멈춤 / 멀리서 멈춤','계산'],
+],vt);
+fill('v3',[
+['`dummy_avoid_depth_m`','0.95 m','이 거리 안의 더미를 피함. 목표 거리 1.0 m와 비슷함','추정'],
+['`dummy_avoid_height_ratio`','0.14 / 0.15','탐색 / 추적 중 높이 기준. 거리를 못 잴 때 대신 씀','측정'],
+['`dummy_roi_threshold`','0.45','정면 ±약 16° 안의 더미만 피함','계산'],
+['회전 `0.65 rad/s`','1.6 / 1.5초','탐색 중 60°, 추적 중 56° 돎','계산'],
+['전진 `0.20 m/s`','2.5 / 2.0초','옆으로 0.43 m, 0.33 m 비켜남','계산'],
+['`wall_stop_dist_m`','0.30 m','로봇 반경 0.19 m를 빼면 여유 약 0.11 m','계산'],
+['`spin_step_deg`, `spin_pause_sec`','45°, 0.35초','8번 나눠 돌아 한 바퀴 약 17초','계산'],
+['`rc_path_min_spacing_m`','0.30 m','25점이면 최소 7.2 m의 자취를 기억','계산'],
+],r=>[c(r[0]),`<span class="v">${r[1]}</span>`,r[2],tag(r[3])]);
+const wt=r=>[r[0],`<b>${r[1]}</b><br>${r[2]}`,r[3],tag(r[4])];
+fill('w1',[
+['웹캠 픽셀을 로봇이 쓸 수 없다','호모그래피','바닥 점 7개로 픽셀을 지도 좌표로 변환','RC카는 평평한 바닥 위에만 있어 카메라 1대로 충분합니다. 보정점 오차 1.2 mm, 한 점씩 빼고 검증해도 3.0 mm입니다.','문서 측정'],
+['한 프레임 오탐에 출동한다','디바운스, 5중 2 투표','여러 프레임이 동의해야 전환','연속 조건과 달리 중간에 한 번 놓쳐도 전환됩니다. 프레임별 감지율 86%로 계산하면 5프레임 안에 99.8% 전환됩니다.','문서 계산'],
+['RC카가 여러 후보와 섞인다','ByteTrack','같은 물체에 같은 번호를 유지','쫓던 번호를 먼저 고르고, 없을 때만 가장 큰 상자를 고릅니다. 매번 가장 큰 상자를 고르면 대상이 바뀔 수 있습니다.','문서'],
+['주행 명령끼리 충돌한다','상태 머신(FSM)','한 상태에 한 가지 동작','Nav2와 직접 속도 명령이 동시에 나가지 않게 합니다. 실패했을 때의 다음 행동도 상태마다 정해집니다.','문서'],
+['움직이는 목표는 경로 계획이 늦다','비주얼 서보잉 P 제어','화면 오차로 바로 속도 계산','초기 설계는 추적도 Nav2였습니다. RC카가 장애물로 잡혀 목표가 거부될 위험이 있어 직접 제어로 바꾼 것으로 보입니다.','추정'],
+],wt);
+fill('w2',[
+['더미가 낮아 라이다에 안 보인다','카메라 3조건 OR 회피','거리, 높이, 하단 위치 중 하나면 회피','라이다 빔은 더미 위로 지나갑니다. 거리를 못 재도 크기와 위치로 피합니다. 놓치는 것보다 한 번 더 피하는 편이 안전합니다.','문서'],
+['추적 중에 더미가 끼어든다','3단계 ㄷ자 회피','돌고, 지나가고, 돈 만큼 되돌아옴','마지막 단계에서 RC카 쪽을 다시 봅니다. 도중에 RC카가 잡히면 즉시 추적을 이어 갑니다.','문서'],
+['회전 중 영상이 번진다','스텝 회전 탐색','45° 돌고 0.35초 정지, 8번 반복','연속 회전은 빠르지만 번진 영상에서 인식률이 떨어집니다. 마지막으로 RC카를 본 방향부터 돕니다.','문서'],
+['모퉁이에서 RC카를 놓친다','자취(breadcrumb) 추종','0.30 m마다 남긴 지점을 따라감','초기 설계는 속도로 앞 위치를 예측했습니다. 예측은 직선이라 벽을 가리킬 수 있지만 자취는 실제로 지나간 길입니다.','추정'],
+['센서 한 번의 오류로 멈춘다','라이다 3번째 최솟값, 범퍼','가장 가까운 3개 점으로 벽 판정','최솟값 하나만 쓰면 잡음 한 점에 멈춥니다. 카메라가 놓친 물체는 범퍼로 잡도록 했지만 한계가 있습니다(11번).','추정'],
+],wt);
+fill('lim',[
+['카메라 사각지대: 약 0.4 m 안의 더미는 화면 아래로 사라짐','바짝 붙은 더미를 카메라로 피할 수 없습니다. 그래서 범퍼 충돌 회피를 넣었습니다.','마지막으로 본 더미 위치를 지나갈 때까지 기억'],
+['범퍼의 한계: 일정한 힘으로 눌려야 작동','더미가 가벼우면 눌리지 않고 밀고 갈 수 있습니다. 추적 중에는 범퍼 회피가 연결되어 있지도 않습니다.','추적 중에도 연결하고, Create 3 전방 적외선 센서 활용 검토'],
+['`use_fixed_goal`, `use_waypoint`가 모두 `true`','웹캠 좌표는 목적지로 쓰이지 않고 출동 신호로만 쓰입니다.','둘 다 `false`로 바꿔 실제 좌표로 출동 시험'],
+['자취 추종을 시작할 때 `rc_path`를 비움','도중에 더미를 피하면 남은 자취를 잃고 고정 목표로 갑니다.','회피가 끝나면 남은 지점부터 다시 전송'],
+['근접 정지 기준이 125 픽셀','해상도가 바뀌면 멈추는 거리도 달라집니다.','더미처럼 화면 높이 비율로 변경'],
+['`/dummy/webcam_point` 등 3개 토픽을 보내는 노드가 없음','웹캠 더미 우회와 목표 상태 입력은 동작하지 않습니다.','발행 노드를 추가하거나 코드 정리'],
+['주행 시험 기록이 저장소에 없음','추적 성공률과 거리 유지 오차를 말할 수 없습니다.','rosbag으로 기록해 성공률, 오차, 복구 시간 측정'],
+],r=>r.map(c));
+
+// ---- 다이어그램 ----
+const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" text-anchor="${o.a||'middle'}" class="${o.m?'m':''}" style="font-size:${o.s||13}px;font-weight:${o.w||400};${o.f?'fill:'+o.f:''}">${t}</text>`;
+const K={n:['var(--bg)','var(--ink)','var(--ink)'],k:['var(--blue)','var(--blue)','var(--onblue)'],w:['var(--tan)','var(--tanline)','var(--ink)'],z:['var(--zone)','var(--line)','var(--ink)']};
+function node([x,y,w,h,k,...L]){const [f,s,t]=K[k[0]],d=k[1]=='d',n=L.length,y0=y-(n-1)*9+5;
+ const sh=d?`<path d="M${x-w/2} ${y}L${x} ${y-h/2}L${x+w/2} ${y}L${x} ${y+h/2}z" fill="${f}" stroke="${s}" stroke-width="1.6"/>`:`<rect x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="4" fill="${f}" stroke="${s}" stroke-width="1.6"/>`;
+ return sh+L.map((l,i)=>T(x,y0+i*18,l,{w:i?400:700,s:i?13:14.5,f:t,m:/^[a-zA-Z_]{9,}$/.test(l)})).join('')}
+const edge=(d,o='')=>`<path d="${d}" fill="none" stroke="${o=='b'?'var(--blue)':'var(--ink)'}" stroke-width="${o=='b'?2.6:1.6}" ${o=='d'?'stroke-dasharray="6 5"':''} marker-end="url(#${o=='b'?'ab':'ai'})"/>`;
+const defs=['ai','ab'].map(i=>`<marker id="${i}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="${i=='ab'?'var(--blue)':'var(--ink)'}"/></marker>`).join('');
+const M=(x,y,t,a)=>T(x,y,t,{m:1,s:12.5,a:a||'middle'}),A=(x,y,t,a)=>T(x,y,t,{a:a||'middle'});
+
+$('arch').innerHTML=`<defs>${defs}</defs>`+['센서','인식','판단과 제어','로봇 TurtleBot4 (/robot4)'].map((t,i)=>T([95,370,790,1172][i],22,t,{w:700,s:15,f:'var(--sub)'})).join('')
++`<rect x="1058" y="42" width="230" height="500" fill="var(--zone)"/>`
++[[95,130,150,84,'n','고정 웹캠','경기장 전체','1280×720'],[95,378,150,84,'n','OAK-D 카메라','로봇에 탑재','RGB + 거리'],
+[370,130,200,96,'k','webcam_detector','YOLO + 호모그래피','감지 여부, 지도 좌표'],[370,378,200,96,'k','yolo_car_detector','YOLO + ByteTrack','RC카·더미, 거리'],
+[790,130,210,104,'k','mission_manager','상태 머신 10 Hz','회피 판단, 자취 기록'],[790,378,210,186,'k','amr_controller','액션 실행','추적 제어 20 Hz','회피 동작, 벽 정지'],
+[1172,130,198,104,'n','로봇 상태','AMCL 위치, 지도','도크 상태, 범퍼'],[1172,295,198,68,'n','Nav2, 도킹 액션','경로 계획과 주행'],[1172,385,198,60,'n','Create 3 바퀴','속도 명령 수신'],[1172,475,198,60,'n','라이다','전방 ±30° 벽 감시']].map(node).join('')
++edge('M170 130H268')+edge('M170 378H268')+edge('M470 130H683')+edge('M470 378H683','b')+edge('M585 378V165H683')
++edge('M750 182V283')+edge('M830 182V283')+edge('M1073 130H897')+edge('M895 300H1071')+edge('M895 385H1071','b')+edge('M1073 470H1000V440H897')+edge('M370 426V536H1056','d')
++[[370,62,'웹캠 대기'],[370,310,'포착, 더미 근접 판정'],[790,58,'상태 전환 화살표'],[790,488,'이동·추적·회피·회전·도킹']].map(([x,y,t])=>`<rect x="${x-105}" y="${y-14}" width="210" height="27" fill="var(--tan)" stroke="var(--tanline)"/>`+T(x,y+5,t,{w:700,s:14})).join('')
++M(576,102,'/webcam/car_detected')+M(576,120,'/rc_car/webcam_point')+M(576,400,'/rc_car/detection')+M(576,418,'/rc_car/dummy_detection')
++M(742,228,'/mission/state','end')+A(742,246,'지금 상태','end')+M(838,228,'/mission/execute','start')+A(838,246,'할 일(액션)','start')
++M(984,102,'amcl_pose, map')+M(984,120,'hazard_detection')+M(984,291,'navigate_to_pose')+M(984,376,'cmd_vel')+M(948,462,'scan')+T(700,528,'/dummy/obstacles_amr  더미를 Nav2 지도에 넣는 방법 (현재 꺼짐)',{s:13});
+
+$('fsm').innerHTML=`<defs>${defs}</defs>`
++[[120,230,190,74,'n','웹캠 대기','WAIT_WEBCAM'],[360,230,190,74,'n','도크에서 나오기','UNDOCK'],[620,230,190,74,'k','목표 지점으로 이동','SEARCH'],[1040,230,190,74,'k','RC카 추적','TRACK_AND_APPROACH'],
+[620,58,190,74,'w','취소 후 회피 동작','DETOUR_CANCEL'],[1040,58,190,74,'w','자취 따라가기','LOST_RECOVERY'],[620,425,190,98,'w','제자리 회전 탐색','SPIN_SEARCH','45° × 8번'],[360,425,190,74,'n','도크 앞으로 이동','DOCK_APPROACH'],[120,425,190,74,'n','도킹','DOCK'],[240,545,140,50,'n','안전 정지','STOP']].map(node).join('')
++edge('M215 218H263')+edge('M265 246H217')+A(240,209,'감지')+A(240,264,'실패')+edge('M455 230H523')+A(489,221,'성공')+edge('M120 193V160H545V191')+A(300,152,'이미 도크 밖이면')
++edge('M715 216H943','b')+A(829,207,'5프레임 중 2번 포착',0)+edge('M945 246H717')+A(829,264,'감지 3번 미만이면 오탐')
++edge('M590 193V97')+A(582,128,'더미 근접, 범퍼 충돌','end')+edge('M650 95V191')+A(658,150,'회피 후 재개','start')
++edge('M945 46H717')+A(829,38,'더미 근접, 범퍼 충돌')+edge('M715 72H943')+A(829,91,'회피 후 재개')
++edge('M1005 193V97')+A(997,150,'3초 동안 유실','end')+edge('M1075 95V191','b')+A(1083,150,'재포착','start')
++edge('M590 376V269')+A(582,325,'실패, 3회 미만','end')+edge('M650 267V374')+A(658,325,'도착했지만 없음','start')
++edge('M715 392H1000V269','b')+A(860,384,'재포착')+edge('M1080 267V425H717')+A(860,417,'유실했는데 자취 없음')+edge('M1135 58H1185V458H717')+A(860,450,'자취를 끝까지 갔지만 없음')
++edge('M525 425H457')+A(491,416,'실패 3회')+edge('M265 425H217')+edge('M120 388V269')+A(128,332,'도킹 완료','start')+edge('M340 462V545H312')+edge('M140 462V545H168')+A(348,510,'실패','start')+A(132,510,'실패','end');
+
+$('loop').innerHTML=`<defs>${defs}</defs>`
++[[120,100,170,70,'k','0.05초마다 시작','20 Hz'],[380,100,210,112,'nd','추적 상태인가?'],[650,100,210,112,'nd','더미가','가까운가?'],[920,100,210,112,'nd','0.5초 안에','RC카를 봤나?'],[1185,100,180,70,'n','흔들림 줄이기','EMA, α = 0.7'],
+[380,240,180,54,'z','명령을 내지 않음'],[650,240,180,54,'w','3단계 회피 동작'],[920,240,180,54,'w','즉시 정지','v = 0, ω = 0'],
+[1185,375,210,112,'nd','화면 끝에','있나?','|err_x| &gt; 0.95'],[920,375,210,112,'nd','너무','가까운가?','상자 &gt; 125 px'],[650,375,190,78,'n','속도 계산','거리에 비례해 전진','휘면 전진을 줄임'],[380,375,210,112,'nd','정면 벽이','0.30 m 안인가?'],[120,375,170,70,'k','속도 명령 전송','v, ω'],
+[1185,520,180,50,'w','회전만'],[920,520,180,50,'w','전진 정지, 회전만'],[380,520,180,50,'w','전진만 0으로']].map(node).join('')
++edge('M205 100H273')+edge('M485 100H543')+A(513,91,'예')+edge('M755 100H813')+A(783,91,'아니오')+edge('M1025 100H1093')+A(1058,91,'예')
++edge('M380 156V211')+A(390,188,'아니오','start')+edge('M650 156V211')+A(660,188,'예','start')+edge('M920 156V211')+A(930,188,'아니오','start')
++edge('M1185 135V317')+edge('M1080 375H1027')+A(1052,366,'아니오')+edge('M815 375H747')+A(782,366,'아니오')+edge('M555 375H487')+edge('M275 375H207')+A(240,366,'아니오')
++edge('M1185 431V493')+A(1195,464,'예','start')+edge('M920 431V493')+A(930,464,'예','start')+edge('M380 431V493')+A(390,464,'예','start')+edge('M290 520H120V412');
+
+$('dodge').innerHTML=`<defs>${defs}</defs>`
++[[20,28,'이동 중 (SEARCH, LOST_RECOVERY)'],[20,268,'RC카 추적 중 (TRACK_AND_APPROACH)']].map(([x,y,t])=>T(x,y,t,{a:'start',w:700,s:17})).join('')
++[[130,120,210,118,'n','Nav2 이동 취소','DETOUR_CANCEL'],[390,120,210,118,'w','1. 반대쪽으로 회전','0.65 rad/s','1.6초 ~ 2.4초'],[650,120,210,118,'w','2. 전진해 통과','0.20 m/s, 2.5초','약 0.50 m','벽 0.30 m 안이면 조기 정지'],[1170,120,210,118,'k','원래 목표로 출발','Nav2 이동 재개'],
+[130,360,210,118,'n','추적 제어 중단','더미 회피를 먼저 처리'],[390,360,210,118,'w','1. 반대쪽으로 회전','0.65 rad/s','1.5초 ~ 2.3초'],[650,360,210,118,'w','2. 전진해 통과','0.20 m/s, 2.0초','약 0.40 m','벽을 만나면 바로 3단계'],[910,360,210,118,'w','3. 각도 되돌리기','1단계에서 돈 만큼','반대로 회전'],[1170,360,210,118,'k','RC카 추적 재개','도중에 보이면 즉시']].map(node).join('')
++edge('M235 120H283')+edge('M495 120H543')+edge('M755 120H1063')+edge('M235 360H283')+edge('M495 360H543')+edge('M755 360H803')+edge('M1015 360H1063','b')+A(910,110,'되돌리는 회전 없음');
+
+// ---- 회피 궤적 ----
+{const p=(a,l)=>[l*Math.sin(a),-l*Math.cos(a)],s=p(1.04,.5),t=p(.975,.4);
+const ln=(q,c,w)=>`<path d="M0 0L${q[0]} ${q[1]}" stroke="${c}" stroke-width="${w}" fill="none"/>`;
+const tx=(x,y,t,a='middle',w=400)=>`<text x="${x}" y="${y}" text-anchor="${a}" style="font-size:.046px;font-weight:${w}">${t}</text>`;
+$('avoid').innerHTML=`<path d="M0 0V-1.25" stroke="var(--line)" stroke-width=".006" stroke-dasharray=".03 .02"/>
+<rect x="-.12" y="-1.05" width=".24" height=".13" fill="var(--tan)" stroke="var(--tanline)" stroke-width=".006"/>${tx(0,-.965,'더미','middle',700)}${tx(.02,-.68,'감지 거리 0.95 m','start')}
+<g transform="scale(-1 1)">${ln(t,'var(--sub)',.014)}<path d="M${t[0]} ${t[1]}V${t[1]-.3}" stroke="var(--sub)" stroke-width=".01" stroke-dasharray=".025 .018"/><circle cx="${t[0]}" cy="${t[1]}" r=".189" fill="none" stroke="var(--sub)" stroke-width=".007"/></g>
+${ln(s,'var(--blue)',.016)}<circle cx="${s[0]}" cy="${s[1]}" r=".189" fill="none" stroke="var(--blue)" stroke-width=".009"/><circle r=".189" fill="var(--bg)" stroke="var(--ink)" stroke-width=".009"/>${tx(0,.0,'로봇','middle',700)}${tx(0,.06,'반경 0.19 m')}
+<text x=".4" y="${s[1]-.23}" text-anchor="middle" style="font-size:.05px;font-weight:700;fill:var(--blue)">탐색 0.43 m</text><text x="-.4" y="${t[1]-.36}" text-anchor="middle" style="font-size:.05px;font-weight:700">추적 0.33 m</text>`}
+
+// ---- 산점도 ----
+{const D=[[.109,.821,.65],[.113,.838,-.09],[.108,.816,.22],[.131,.826,-.12],[.104,.809,-.31],[.105,.809,-.31],[.106,.81,-.32],[.104,.809,-.3],[.142,.897,.18],[.184,1,.24],[.144,.911,.1],[.144,.911,.08],[.05,.669,-.15],[.05,.669,-.15],[.056,.678,.7],[.067,.716,.45],[.095,.775,-.14],[.043,.635,-.08]];
+const X=v=>70+v/.2*500,Y=v=>410-(v-.6)/.42*370;
+$('sc').innerHTML=`<rect x="${X(.14)}" y="${Y(1.02)}" width="${570-X(.14)}" height="${410-Y(1.02)}" fill="var(--zone)"/><rect x="70" y="${Y(1.02)}" width="500" height="${Y(.82)-Y(1.02)}" fill="var(--zone)"/>
+<path d="M70 40V410H570" fill="none" stroke="var(--ink)" stroke-width="1.5"/><path d="M${X(.14)} 40V410M70 ${Y(.82)}H570" stroke="var(--tanline)" stroke-width="2"/>`
++[0,.05,.1,.15,.2].map(v=>T(X(v),430,v.toFixed(2),{s:14})).join('')+[.6,.7,.8,.9,1].map(v=>T(62,Y(v)+5,v.toFixed(1),{a:'end',s:14})).join('')
++T(320,458,'상자 높이 비율 h_ratio',{s:15,w:500})+T(70,26,'하단 위치 bottom_ratio',{s:15,w:500,a:'start'})
++T(X(.14)+7,400,'높이 기준 0.14',{a:'start',s:14,w:700})+T(78,Y(.82)-8,'하단 기준 0.82',{a:'start',s:14,w:700})
++D.map(([h,b])=>`<circle cx="${X(h)}" cy="${Y(b)}" r="7" fill="${h>=.14||b>=.82?'var(--blue)':'var(--bg)'}" fill-opacity=".85" stroke="${h>=.14||b>=.82?'var(--bg)':'var(--ink)'}" stroke-width="1.5"/>`).join('')
++T(X(.142)-10,Y(.905)-14,'회피 조건에 걸린 7개',{a:'end',s:14.5,w:700,f:'var(--blue)'})+T(X(.066),Y(.665),'걸리지 않은 11개',{a:'start',s:14.5,w:500})}
+
+// ---- 제어 계산기 ----
+function calc(){const e=+$('ex').value,d=+$('dm').value,b=+$('bh').value,wall=$('wl').checked,cl=(v,a,z)=>Math.max(a,Math.min(z,v));
+let v=0,w=Math.abs(e)>=.06?-1.2*e:0,r;
+if(Math.abs(e)>.95)r='RC카가 화면 끝에 있어 전진하지 않고 회전만 합니다.';
+else if(b/100>1.25){if(Math.abs(e)<.12)w=0;r='상자가 125 px보다 커서 너무 가깝다고 보고 전진을 멈춥니다.'}
+else{const k=cl(1-Math.abs(e)/.95*.65,.35,1);if(d-1>.08)v=cl(.75*(d-1)*k,0,.3);r=v?`거리에 비례해 전진합니다. 휘는 만큼 전진을 ${Math.round(k*100)}%로 줄였습니다.`:'1.08 m 안이라 전진하지 않습니다.';
+ if(v>=.3)r+=' 최고 속도에 도달했습니다.';if(wall&&v){v=0;r='정면 벽이 가까워 전진만 막고 회전은 유지합니다.'}if(!v&&Math.abs(e)<.12)w=0}
+w=cl(w,-1,1);$('exo').textContent=(e>0?'+':'')+e.toFixed(2)+(Math.abs(e)<.01?' 정면':e>0?' 오른쪽':' 왼쪽');$('dmo').textContent=d.toFixed(2)+' m';$('bho').textContent=b+' px';
+$('vo').textContent=v.toFixed(2)+' m/s';$('wo').textContent=Math.abs(w).toFixed(2)+' rad/s'+(Math.abs(w)<.005?'':w<0?' 우':' 좌');$('rule').textContent=r;
+let x=0,y=0,h=0,P='M0 0';for(let i=0;i<60;i++){h+=w*.05;x-=v*.05*Math.sin(h);y-=v*.05*Math.cos(h);P+=`L${x.toFixed(3)} ${y.toFixed(3)}`}
+const a=e*.61,cx=Math.min(d,2.3)*Math.sin(a),cy=-Math.min(d,2.3)*Math.cos(a),dg=-h*180/Math.PI;
+const rob=(x,y,g,o)=>`<g transform="translate(${x} ${y}) rotate(${g})" opacity="${o}"><circle r=".17" fill="var(--bg)" stroke="var(--ink)" stroke-width=".02"/><path d="M0 -.13L.06 -.02H-.06z" fill="var(--blue)"/></g>`;
+$('path').innerHTML=`<path d="M0 0L${-2.4*Math.sin(.61)} ${-2.4*Math.cos(.61)}M0 0L${2.4*Math.sin(.61)} ${-2.4*Math.cos(.61)}" stroke="var(--sub)" stroke-width=".01" stroke-dasharray=".05 .04"/>
+<path d="M${-Math.sin(.61)} ${-Math.cos(.61)}A1 1 0 0 1 ${Math.sin(.61)} ${-Math.cos(.61)}" fill="none" stroke="var(--tanline)" stroke-width=".015"/><text x="${Math.sin(.61)+.05}" y="${-Math.cos(.61)+.05}" style="font-size:.09px">목표 1.0 m</text>
+${wall?`<rect x="-.35" y="-.36" width=".7" height=".06" fill="var(--tanline)"/>`:''}${rob(0,0,0,1)}<path d="${P}" fill="none" stroke="var(--blue)" stroke-width=".035"/>${v||w?rob(x,y,dg,.75):''}
+<rect x="${cx-.09}" y="${cy-.13}" width=".18" height=".26" rx=".05" fill="var(--ink)"/><text x="${cx+(cx>.7?-.14:.14)}" y="${cy+.03}" text-anchor="${cx>.7?'end':'start'}" style="font-size:.1px;font-weight:700">RC카</text><text x="0" y=".31" text-anchor="middle" style="font-size:.09px">로봇, 3초 뒤 위치</text>`}
+['ex','dm','bh','wl'].forEach(i=>$(i).addEventListener('input',calc));calc();
+
+// ---- 표 라벨, 이동, 대본 ----
+document.querySelectorAll('.stack').forEach(t=>{const h=[...t.rows[0].cells].map(c=>c.textContent);[...t.tBodies[0].rows].forEach(r=>[...r.cells].forEach((c,i)=>c.dataset.l=h[i]))});
+const dk=$('deck'),S=[...document.querySelectorAll('.s')];let cur=0;
+const show=()=>{$('pg').textContent=`${cur+1} / ${S.length}`;$('np').innerHTML=S[cur].querySelector('.note').innerHTML;$('pb').disabled=!cur;$('xb').disabled=cur==S.length-1};
+const go=i=>{cur=Math.max(0,Math.min(S.length-1,i));dk.scrollTo({left:cur*dk.clientWidth});show()};
+const note=()=>{const o=$('np').hidden;$('np').hidden=!o;$('nb').setAttribute('aria-pressed',o)};
+dk.addEventListener('scroll',()=>{const i=Math.round(dk.scrollLeft/dk.clientWidth);if(i!=cur){cur=i;show()}});
+$('pb').onclick=()=>go(cur-1);$('xb').onclick=()=>go(cur+1);$('nb').onclick=note;
+addEventListener('keydown',e=>{if(e.target.matches('input[type=range]')&&/Arrow|Home|End|Page/.test(e.key))return;
+if(['ArrowRight','PageDown'].includes(e.key)||(e.key==' '&&!e.target.closest('button,input'))){e.preventDefault();go(cur+1)}else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}else if(e.key=='Home')go(0);else if(e.key=='End')go(S.length-1);else if(/^(s|S|ㄴ)$/.test(e.key))note()});
+addEventListener('resize',()=>dk.scrollTo({left:cur*dk.clientWidth}));
+const h0=+location.hash.slice(2);show();if(h0)requestAnimationFrame(()=>go(h0-1));
+}
+</script></body></html>
